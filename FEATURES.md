@@ -35,11 +35,11 @@ FREE Launcher uses an intuitive **spatial direction map** for seamless one-hande
 
 | Gesture | Action |
 | :--- | :--- |
-| **Swipe Up** | Open **Six Apps (Quick Access)** view |
-| **Swipe Down** | Open **Universal Search** immediately |
-| **Swipe Left** | Navigate to the **RSS News Feed Screen** |
-| **Swipe Right** | Navigate to the **Time Away (Digital Wellbeing)** screen |
-| **Double-Tap Background** | Custom Home Gesture |
+| **Swipe Up (Home)** | Open **Six Apps (Quick Access)** view |
+| **Swipe Down (Home)** | Open **Universal Search** immediately |
+| **Swipe Left (6 Apps)** | Navigate to the **RSS News Feed Screen** |
+| **Swipe Right (6 Apps)** | Navigate to the **Time Away (Digital Wellbeing)** screen |
+| **Double-Tap Background** | Turn off / lock display (via `NomaAccessibilityService`) |
 | **Triple-Tap Background** | Toggle **UltraFocus Mode** (lock to pinned apps only) |
 | **Long-Press Background** | Open **Settings & Customization Sheet** |
 | **Long-Press Time / Clock** | Enter **Clock Edit & Drag-to-Place Mode** |
@@ -94,7 +94,9 @@ FREE Launcher uses an intuitive **spatial direction map** for seamless one-hande
    - Forces a 5-second breathing pause before launching social, gaming, media, or shopping apps. Gives users time to reconsider impulsive app opening.
 2. **UltraFocus Mode (Pin Lock)**
    - Lock navigation strictly to the 6 pinned apps. Blocks access to drawer, settings, and other apps. Exit requires a triple-tap gesture.
-3. **App Lock Protection (PIN & Biometrics)**
+3. **Double-Tap to Lock Screen**
+   - Package-restricted `NomaAccessibilityService` lets users double-tap empty space on the home screen to turn off and lock the display. Includes in-app prominent disclosure modal.
+4. **App Lock Protection (PIN & Biometrics)**
    - Protect access to the All Apps drawer and Settings Sheet with either a custom 4-digit secret PIN or System Biometrics (Fingerprint / Face Unlock).
 
 ---
@@ -127,6 +129,7 @@ FREE Launcher uses an intuitive **spatial direction map** for seamless one-hande
 
 ## 6. Integrated Utilities & Features
 
+- **Scribble to Search (Handwriting Recognition)**: Draw any letter (e.g., 'A', 'T', 'X') or app name directly on the Home Screen canvas to find apps instantly. Powered by on-device ML Kit Digital Ink Recognition. Includes customizable **Scribble Speed / Timeout Adjustment (180ms to 550ms)** in Settings -> Gestures to tune the drawing window for fast single-stroke or relaxed multi-stroke writing.
 - **Universal Search**: Fast search indexing for apps, system settings, and web shortcuts.
 - **Weather & Battery Integration**: Integrated `WeatherService` querying Open-Meteo API for real-time local weather (°F/°C) without tracking location unnecessarily, alongside live battery broadcast receiver.
 - **Backup & Restore**: Export all launcher preferences, pinned apps, categories, font, and theme settings as a structured JSON file; import anytime to restore your setup.

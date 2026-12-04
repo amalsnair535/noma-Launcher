@@ -107,6 +107,12 @@ fun SettingsSheet(
     onOpenOnboardingGuide: () -> Unit = {},
     onOpenAboutSheet: () -> Unit = {},
     onOpenBackupSheet: () -> Unit = {},
+    isDefaultLauncher: Boolean = false,
+    onOpenDefaultLauncherChooser: () -> Unit = {},
+    onOpenBatteryOptimizationSettings: () -> Unit = {},
+    enableDoubleTapLock: Boolean = true,
+    isAccessibilityServiceActive: Boolean = false,
+    onDoubleTapLockToggled: (Boolean) -> Unit = {},
     enableLandscapeMode: Boolean = false,
     onLandscapeModeToggled: (Boolean) -> Unit = {},
     iconDisplayMode: com.freelauncher.app.data.models.IconDisplayMode = com.freelauncher.app.data.models.IconDisplayMode.TEXT_ONLY,
@@ -281,6 +287,78 @@ fun SettingsSheet(
                                             contentDescription = "Clear",
                                             tint = MaterialTheme.colorScheme.secondary,
                                             modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Default Launcher & Battery Optimization Status Card
+                    if (searchQuery.isBlank()) {
+                        item(key = "default_launcher_card") {
+                            MaterialYouCard {
+                                Column {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                LauncherHaptics.playClick(context)
+                                                onOpenDefaultLauncherChooser()
+                                            }
+                                            .padding(16.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = if (isDefaultLauncher) "Default Home App Active" else "Set .noma as Default Launcher",
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium)
+                                            )
+                                            Text(
+                                                text = if (isDefaultLauncher) ".noma Launcher is active as your primary Android home app."
+                                                else "Tap to select .noma as your default home screen app.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = if (isDefaultLauncher) Icons.Default.Check else Icons.Outlined.ChevronRight,
+                                            contentDescription = null,
+                                            tint = if (isDefaultLauncher) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), modifier = Modifier.padding(horizontal = 16.dp))
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                LauncherHaptics.playClick(context)
+                                                onOpenBatteryOptimizationSettings()
+                                            }
+                                            .padding(16.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Exempt Battery Restrictions",
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium)
+                                            )
+                                            Text(
+                                                text = "Prevent Samsung, Xiaomi, Oppo, or Vivo background task killers from clearing launcher.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = Icons.Outlined.ChevronRight,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
@@ -944,6 +1022,40 @@ fun SettingsSheet(
                                             )
                                         }
                                     }
+
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), modifier = Modifier.padding(horizontal = 16.dp))
+
+                                    // Double-Tap to Lock Screen
+                                    val isFeatureActive = enableDoubleTapLock && isAccessibilityServiceActive
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                LauncherHaptics.playClick(context)
+                                                onDoubleTapLockToggled(!enableDoubleTapLock)
+                                            }
+                                            .padding(16.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Double-Tap to Lock Screen", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium))
+                                            Text(
+                                                if (isFeatureActive) "Service active. Double-tap empty space on home screen to lock display."
+                                                else if (!enableDoubleTapLock) "Feature disabled in settings"
+                                                else "Turn off display by double-tapping empty space on home screen",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
+                                        Switch(
+                                            checked = isFeatureActive,
+                                            onCheckedChange = { isChecked ->
+                                                LauncherHaptics.playClick(context)
+                                                onDoubleTapLockToggled(isChecked)
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1079,7 +1191,7 @@ fun SettingsSheet(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text("Enable News Feed", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium))
-                                            Text(if (showNewsFeed) "Swipe left on home to view RSS news" else "News feed disabled for maximum minimalism", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                                            Text(if (showNewsFeed) "Access RSS news from 6 Apps View (Quick Access)" else "News feed disabled for maximum minimalism", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                                         }
                                         Switch(
                                             checked = showNewsFeed,
@@ -1124,7 +1236,7 @@ fun SettingsSheet(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text("Time Away Screen", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium))
-                                            Text(if (showTimeAway) "Swipe right on home to view phone-free statistics" else "Time Away screen disabled", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                                            Text(if (showTimeAway) "Access phone-free statistics from 6 Apps View (Quick Access)" else "Time Away screen disabled", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                                         }
                                         Switch(
                                             checked = showTimeAway,

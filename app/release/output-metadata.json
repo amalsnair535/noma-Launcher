@@ -11,8 +11,8 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 48,
-      "versionName": "5.6",
+      "versionCode": 53,
+      "versionName": "6.0",
       "outputFile": "app-release.apk"
     }
   ],

@@ -77,8 +77,9 @@ By replacing cluttered app grids, flashy widgets, and notification traps with a 
 • Gradient Studio: Design your own multi-color atmospheric wallpaper gradients or pick photos from your device gallery with custom dimming scrims.
 • Font Selection: Choose from multiple custom typography styles including Minimal Sans, Serif, and Monospace.
 
-🔒 PRIVACY
+🔒 PRIVACY & ACCESSIBILITY
 • 100% Local & Private: Your data stays on your phone. No tracking, no ads, and no external data collection.
+• Accessibility Service Usage: .noma Launcher uses an optional Accessibility Service solely to enable a double-tap gesture on empty home screen space to turn off and lock your display. The service is package-restricted strictly to .noma Launcher and does NOT collect, monitor, or share any personal or behavioral data.
 ```
 
 ---
@@ -97,5 +98,14 @@ Follow these exact steps in **Google Play Console** to update your short descrip
    ```
 6. Verify that the **Full description** and **Title** are accurate and policy-compliant.
 7. Click **Save** at the bottom right of the page.
-8. Go to **Overview** / **Publishing overview** and click **Submit for review** (or **Submit changes**).
-9. If an enforcement warning or appeal option is visible in your Policy Center (**Policy > Policy status**), click **Submit Appeal** or confirm that the listing update has been submitted for review. Reviews typically complete within 24–48 hours.
+8. Go to **Policy > App content** in the left navigation menu.
+9. Locate the **Ads Declaration Form** and select **Start** (or **Edit**):
+   - **Does your app contain ads?**: Select **"No, my app does not contain ads"**.
+   - Note: The release AAB/APK has been built with explicit Manifest Merger `tools:node="remove"` directives for `AD_ID` and `ACCESS_ADSERVICES_AD_ID`, ensuring 100% policy compliance.
+10. Locate the **Accessibility Declaration Form** and select **Start** (or **Edit**):
+   - **Is your app an accessibility app?**: Select **No**.
+   - **Which features use the AccessibilityService API?**: Select **App Functionality -> Screen Lock Gesture / Double-Tap to Sleep**.
+   - **Prominent Disclosure Confirmation**: Confirm that your app displays an in-app prominent disclosure before requesting the accessibility permission.
+   - **Disclosure Location in App**: State: *"Displayed when the user double-taps empty space on the home screen or enables 'Double-Tap to Lock Screen' in Settings -> Gestures."*
+   - **Video / Evidence Link**: Provide a short video clip showing the disclosure dialog popping up in-app prior to redirecting to Accessibility Settings.
+11. Go to **Overview** / **Publishing overview** and click **Submit for review** (or **Submit changes**). Reviews typically complete within 24–48 hours.
