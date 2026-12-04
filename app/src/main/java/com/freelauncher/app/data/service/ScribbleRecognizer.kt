@@ -13,6 +13,9 @@ import com.google.mlkit.vision.digitalink.Ink
 import com.google.mlkit.vision.digitalink.RecognitionContext
 import com.google.mlkit.vision.digitalink.RecognitionResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -30,6 +33,7 @@ class ScribbleRecognizer(
     private var model: DigitalInkRecognitionModel? = null
     @Volatile private var isDownloadingModel = false
     @Volatile private var isModelReady = false
+    private val modelReady = CompletableDeferred<Boolean>()
 
     init {
         initializeModel(languageTag)
@@ -47,8 +51,11 @@ class ScribbleRecognizer(
                     DigitalInkRecognizerOptions.builder(recognitionModel).build()
                 )
                 checkOrDownloadModel()
+            } else {
+                modelReady.complete(false)
             }
         } catch (t: Throwable) {
+            modelReady.complete(false)
             android.util.Log.e("ScribbleRecognizer", "Failed to initialize ML Kit Digital Ink Recognition", t)
         }
     }
@@ -61,21 +68,25 @@ class ScribbleRecognizer(
             .addOnSuccessListener { downloaded ->
                 if (downloaded) {
                     isModelReady = true
+                    modelReady.complete(true)
                 } else if (!isDownloadingModel) {
                     isDownloadingModel = true
                     remoteModelManager.download(targetModel, DownloadConditions.Builder().build())
                         .addOnSuccessListener {
                             isModelReady = true
+                            modelReady.complete(true)
                             isDownloadingModel = false
                             android.util.Log.d("ScribbleRecognizer", "Digital Ink Model downloaded successfully")
                         }
                         .addOnFailureListener { e ->
                             isDownloadingModel = false
+                            modelReady.complete(false)
                             android.util.Log.e("ScribbleRecognizer", "Failed to download Digital Ink Model", e)
                         }
                 }
             }
             .addOnFailureListener { e ->
+                modelReady.complete(false)
                 android.util.Log.e("ScribbleRecognizer", "Failed to check model download status", e)
             }
     }
@@ -92,6 +103,8 @@ class ScribbleRecognizer(
         if (activeRecognizer == null || strokes.isEmpty()) {
             return@withContext emptyList()
         }
+        val ready = withTimeoutOrNull(30_000L) { modelReady.await() } ?: false
+        if (!ready || !isModelReady) return@withContext emptyList()
 
         try {
             val inkBuilder = Ink.builder()
@@ -117,6 +130,8 @@ class ScribbleRecognizer(
             }
 
             result.candidates.map { it.text }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (t: Throwable) {
             android.util.Log.e("ScribbleRecognizer", "Error recognizing handwriting ink", t)
             emptyList()
