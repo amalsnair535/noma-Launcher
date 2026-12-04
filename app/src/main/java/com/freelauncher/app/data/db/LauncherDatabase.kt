@@ -1,6 +1,8 @@
 package com.freelauncher.app.data.db
 
 import android.content.Context
+import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -8,9 +10,6 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class ColorListConverter {
     @TypeConverter
@@ -65,6 +64,59 @@ abstract class LauncherDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: LauncherDatabase? = null
 
+        private fun seedDefaults(db: SupportSQLiteDatabase) {
+            val defaultFeeds = listOf(
+                "Android Authority" to "https://www.androidauthority.com/feed/",
+                "Ars Technica" to "https://feeds.arstechnica.com/arstechnica/index",
+                "Hacker News" to "https://news.ycombinator.com/rss",
+                "The Verge" to "https://www.theverge.com/rss/index.xml",
+                "9to5Google" to "https://9to5google.com/feed/"
+            )
+            defaultFeeds.forEach { (title, url) ->
+                db.insert(
+                    "rss_feeds",
+                    SQLiteDatabase.CONFLICT_IGNORE,
+                    ContentValues().apply {
+                        put("title", title)
+                        put("url", url)
+                        put("isEnabled", 1)
+                        put("category", "News")
+                    }
+                )
+            }
+
+            db.insert(
+                "notes",
+                SQLiteDatabase.CONFLICT_IGNORE,
+                ContentValues().apply {
+                    put("content", "Focus on what matters most today. Less screen time, more presence.")
+                    put("createdAt", System.currentTimeMillis())
+                    put("isPinned", 1)
+                }
+            )
+
+            val defaults = listOf(
+                "clock_style" to "large_digital",
+                "time_card_v_align" to "center",
+                "time_card_h_align" to "center",
+                "time_card_scale" to "1.0",
+                "font_family" to "monospace",
+                "theme_style" to "oled_black",
+                "wallpaper_id" to "paper_craft_sunset",
+                "show_monograms" to "true"
+            )
+            defaults.forEach { (key, value) ->
+                db.insert(
+                    "launcher_settings",
+                    SQLiteDatabase.CONFLICT_IGNORE,
+                    ContentValues().apply {
+                        put("key", key)
+                        put("value", value)
+                    }
+                )
+            }
+        }
+
         fun getDatabase(context: Context): LauncherDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -76,84 +128,7 @@ abstract class LauncherDatabase : RoomDatabase() {
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
-                            // Pre-populate default RSS feeds & initial notes
-                            CoroutineScope(Dispatchers.IO).launch {
-                                val database = getDatabase(context)
-                                database.rssDao().insertFeed(
-                                    RssFeedEntity(
-                                        title = "Android Authority",
-                                        url = "https://www.androidauthority.com/feed/",
-                                        isEnabled = true,
-                                        category = "News"
-                                    )
-                                )
-                                database.rssDao().insertFeed(
-                                    RssFeedEntity(
-                                        title = "Ars Technica",
-                                        url = "https://feeds.arstechnica.com/arstechnica/index",
-                                        isEnabled = true,
-                                        category = "News"
-                                    )
-                                )
-                                database.rssDao().insertFeed(
-                                    RssFeedEntity(
-                                        title = "Hacker News",
-                                        url = "https://news.ycombinator.com/rss",
-                                        isEnabled = true,
-                                        category = "News"
-                                    )
-                                )
-                                database.rssDao().insertFeed(
-                                    RssFeedEntity(
-                                        title = "The Verge",
-                                        url = "https://www.theverge.com/rss/index.xml",
-                                        isEnabled = true,
-                                        category = "News"
-                                    )
-                                )
-                                database.rssDao().insertFeed(
-                                    RssFeedEntity(
-                                        title = "9to5Google",
-                                        url = "https://9to5google.com/feed/",
-                                        isEnabled = true,
-                                        category = "News"
-                                    )
-                                )
-
-                                // Pre-populate sample mindful note
-                                database.noteDao().insertNote(
-                                    NoteEntity(
-                                        content = "Focus on what matters most today. Less screen time, more presence.",
-                                        isPinned = true
-                                    )
-                                )
-
-                                // Initial settings
-                                database.settingDao().setSetting(
-                                    LauncherSettingEntity("clock_style", "large_digital")
-                                )
-                                database.settingDao().setSetting(
-                                    LauncherSettingEntity("time_card_v_align", "center")
-                                )
-                                database.settingDao().setSetting(
-                                    LauncherSettingEntity("time_card_h_align", "center")
-                                )
-                                database.settingDao().setSetting(
-                                    LauncherSettingEntity("time_card_scale", "1.0")
-                                )
-                                database.settingDao().setSetting(
-                                    LauncherSettingEntity("font_family", "monospace")
-                                )
-                                database.settingDao().setSetting(
-                                    LauncherSettingEntity("theme_style", "oled_black")
-                                )
-                                database.settingDao().setSetting(
-                                    LauncherSettingEntity("wallpaper_id", "paper_craft_sunset")
-                                )
-                                database.settingDao().setSetting(
-                                    LauncherSettingEntity("show_monograms", "true")
-                                )
-                            }
+                            seedDefaults(db)
                         }
                     })
                     .build()

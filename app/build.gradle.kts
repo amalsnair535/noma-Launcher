@@ -1,13 +1,4 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import org.gradle.api.tasks.InputDirectory
-import org.gradle.api.tasks.OutputDirectory
-import org.gradle.api.tasks.Optional
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
 
 plugins {
   alias(libs.plugins.android.application)
@@ -63,12 +54,8 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "$rootDir/my-upload-key.jks"
-      if (file(keystorePath).exists()) {
-        signingConfig = signingConfigs.getByName("release")
-      } else {
-        signingConfig = signingConfigs.getByName("debug")
-      }
+      // Release variants must never silently use the debug signing key.
+      signingConfig = signingConfigs.getByName("release")
       ndk {
         debugSymbolLevel = "SYMBOL_TABLE"
       }
@@ -104,87 +91,24 @@ android {
   }
 }
 
-// 16 KB ELF Segment Alignment Gradle Task for Google Play Compliance
-val buildDirFile = layout.buildDirectory.get().asFile
-tasks.register("alignNativeLibs16KB") {
-  val nativeDirs = listOf(
-    File(buildDirFile, "intermediates"),
-    File(buildDirFile, "tmp"),
-    File(buildDirFile, "outputs")
-  )
-  doLast {
-    for (baseDir in nativeDirs) {
-      if (baseDir.exists()) {
-        baseDir.walkTopDown().filter { it.extension == "so" }.forEach { soFile ->
-          try {
-            val bytes = soFile.readBytes()
-            if (bytes.size > 64 && bytes[0] == 0x7F.toByte() && bytes[1] == 'E'.code.toByte() && bytes[2] == 'L'.code.toByte() && bytes[3] == 'F'.code.toByte()) {
-              var modified = false
-              val is64Bit = (bytes[4] == 2.toByte())
-              if (is64Bit) {
-                val phoff = ByteBuffer.wrap(bytes, 32, 8).order(ByteOrder.LITTLE_ENDIAN).long
-                val phentsize = ByteBuffer.wrap(bytes, 54, 2).order(ByteOrder.LITTLE_ENDIAN).short.toInt()
-                val phnum = ByteBuffer.wrap(bytes, 56, 2).order(ByteOrder.LITTLE_ENDIAN).short.toInt()
+// Native libraries must be built with genuine 16 KB-compatible ELF segments.
+// Do not rewrite ELF program headers here: changing p_align alone does not
+// change segment layout and can produce invalid or misleading binaries.
 
-                for (i in 0 until phnum) {
-                  val offset = (phoff + (i * phentsize)).toInt()
-                  if (offset + 56 <= bytes.size) {
-                    val pType = ByteBuffer.wrap(bytes, offset, 4).order(ByteOrder.LITTLE_ENDIAN).int
-                    if (pType == 1) { // PT_LOAD
-                      val pAlignOffset = offset + 48
-                      val pAlign = ByteBuffer.wrap(bytes, pAlignOffset, 8).order(ByteOrder.LITTLE_ENDIAN).long
-                      if (pAlign < 16384L) {
-                        val newAlignBytes = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(16384L).array()
-                        System.arraycopy(newAlignBytes, 0, bytes, pAlignOffset, 8)
-                        modified = true
-                      }
-                    }
-                  }
-                }
-              } else {
-                val phoff = ByteBuffer.wrap(bytes, 28, 4).order(ByteOrder.LITTLE_ENDIAN).int
-                val phentsize = ByteBuffer.wrap(bytes, 42, 2).order(ByteOrder.LITTLE_ENDIAN).short.toInt()
-                val phnum = ByteBuffer.wrap(bytes, 44, 2).order(ByteOrder.LITTLE_ENDIAN).short.toInt()
-
-                for (i in 0 until phnum) {
-                  val offset = phoff + (i * phentsize)
-                  if (offset + 32 <= bytes.size) {
-                    val pType = ByteBuffer.wrap(bytes, offset, 4).order(ByteOrder.LITTLE_ENDIAN).int
-                    if (pType == 1) { // PT_LOAD
-                      val pAlignOffset = offset + 28
-                      val pAlign = ByteBuffer.wrap(bytes, pAlignOffset, 4).order(ByteOrder.LITTLE_ENDIAN).int
-                      if (pAlign < 16384) {
-                        val newAlignBytes = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(16384).array()
-                        System.arraycopy(newAlignBytes, 0, bytes, pAlignOffset, 4)
-                        modified = true
-                      }
-                    }
-                  }
-                }
-              }
-              if (modified) {
-                soFile.writeBytes(bytes)
-                logger.quiet("16KB Alignment: Patched ${soFile.name} in ${soFile.parentFile.name} to 16 KB (0x4000)")
-              }
-            }
-          } catch (e: Exception) {
-            logger.warn("Failed to patch 16KB alignment for ${soFile.name}: ${e.message}")
-          }
-        }
-      }
+tasks.matching { it.name == "validateSigningRelease" }.configureEach {
+  doFirst {
+    val keystorePath = System.getenv("KEYSTORE_PATH") ?: "$rootDir/my-upload-key.jks"
+    val keystoreFile = file(keystorePath)
+    val required = listOf("STORE_PASSWORD", "KEY_PASSWORD")
+    val missing = required.filter { System.getenv(it).isNullOrBlank() }
+    if (!keystoreFile.isFile || missing.isNotEmpty()) {
+      throw GradleException(
+        "Release signing is not configured. Provide KEYSTORE_PATH (or my-upload-key.jks), " +
+          "STORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD before building a release."
+      )
     }
   }
 }
-
-tasks.matching { it.name.startsWith("strip") || it.name.startsWith("merge") }.configureEach {
-  finalizedBy("alignNativeLibs16KB")
-}
-
-tasks.matching { it.name == "packageReleaseBundle" || it.name == "packageRelease" || it.name == "packageDebug" || it.name == "packageDebugBundle" }.configureEach {
-  dependsOn("alignNativeLibs16KB")
-}
-
-
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.

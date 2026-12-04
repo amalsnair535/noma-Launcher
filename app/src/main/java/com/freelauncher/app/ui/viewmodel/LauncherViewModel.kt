@@ -1504,7 +1504,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onAccessibilityConsentDeclined() {
-        _uiState.update { it.copy(showAccessibilityDisclosureDialog = false) }
+        _uiState.update {
+            it.copy(
+                showAccessibilityDisclosureDialog = false,
+                enableDoubleTapLock = false
+            )
+        }
+        viewModelScope.launch {
+            repository.updateSetting("enable_double_tap_lock", "false")
+        }
     }
 
     fun setScribbleSearchEnabled(enabled: Boolean) {
