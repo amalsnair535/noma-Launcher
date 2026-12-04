@@ -710,7 +710,7 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.hide(WindowInsetsCompat.Type.statusBars())
-        viewModel.refreshApps(forceRefresh = true)
+        viewModel.refreshApps(forceRefresh = false)
         viewModel.refreshDigitalWellbeingStats()
         viewModel.refreshAccessibilityState(this)
         viewModel.refreshDefaultLauncherStatus(this)
