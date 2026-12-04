@@ -27,8 +27,8 @@ android {
     applicationId = "com.freelauncher.app"
     minSdk = 24
     targetSdk = 37
-    versionCode = 48
-    versionName = "5.6"
+    versionCode = 55
+    versionName = "6.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -108,8 +108,9 @@ android {
 val buildDirFile = layout.buildDirectory.get().asFile
 tasks.register("alignNativeLibs16KB") {
   val nativeDirs = listOf(
-    File(buildDirFile, "intermediates/merged_native_libs"),
-    File(buildDirFile, "intermediates/stripped_native_libs")
+    File(buildDirFile, "intermediates"),
+    File(buildDirFile, "tmp"),
+    File(buildDirFile, "outputs")
   )
   doLast {
     for (baseDir in nativeDirs) {
@@ -179,7 +180,7 @@ tasks.matching { it.name.startsWith("strip") || it.name.startsWith("merge") }.co
   finalizedBy("alignNativeLibs16KB")
 }
 
-tasks.matching { it.name == "packageReleaseBundle" || it.name == "packageRelease" }.configureEach {
+tasks.matching { it.name == "packageReleaseBundle" || it.name == "packageRelease" || it.name == "packageDebug" || it.name == "packageDebugBundle" }.configureEach {
   dependsOn("alignNativeLibs16KB")
 }
 
@@ -233,6 +234,8 @@ dependencies {
   implementation(libs.playAppUpdateKtx)
   implementation(libs.play.services.location)
   implementation(libs.mlkitDigitalInk)
+  implementation(libs.androidx.datastore.preferences)
+  implementation(libs.androidx.graphics.path)
   implementation(libs.kotlinx.coroutines.play.services)
   testImplementation(libs.androidx.core)
   testImplementation(libs.junit)

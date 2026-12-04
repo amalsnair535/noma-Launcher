@@ -50,22 +50,30 @@ class MainActivity : FragmentActivity() {
         }
 
     fun requestLocationPermission() {
-        locationPermissionLauncher.launch(
-            arrayOf(
-                Manifest.permission.ACCESS_COARSE_LOCATION,
-                Manifest.permission.ACCESS_FINE_LOCATION
+        try {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                )
             )
-        )
+        } catch (t: Throwable) {
+            android.util.Log.w("MainActivity", "Failed to launch location permission request", t)
+        }
     }
 
     private fun loadWeather() {
         lifecycleScope.launch {
-            val weatherService = com.freelauncher.app.data.service.WeatherService(applicationContext)
-            val weather = weatherService.fetchCurrentWeather()
-            if (weather != null) {
-                android.util.Log.d("MainActivity", "${weather.tempC}°C - ${weather.condition}")
-            } else {
-                android.util.Log.d("MainActivity", "Weather unavailable")
+            try {
+                val weatherService = com.freelauncher.app.data.service.WeatherService(applicationContext)
+                val weather = weatherService.fetchCurrentWeather()
+                if (weather != null) {
+                    android.util.Log.d("MainActivity", "${weather.tempC}°C - ${weather.condition}")
+                } else {
+                    android.util.Log.d("MainActivity", "Weather unavailable")
+                }
+            } catch (t: Throwable) {
+                android.util.Log.w("MainActivity", "Error loading weather", t)
             }
         }
     }
@@ -349,6 +357,7 @@ class MainActivity : FragmentActivity() {
                                     onSkipNext = { viewModel.skipMediaNext() },
                                     onSkipPrevious = { viewModel.skipMediaPrevious() },
                                     onDismissMusicPlayer = { viewModel.setShowMusicPlayerOverlay(false) },
+                                    onDoubleTapLock = { viewModel.triggerDoubleTapLock(context) },
                                     iconPackManager = viewModel.iconPackManager
                                 )
                             }
@@ -510,6 +519,12 @@ class MainActivity : FragmentActivity() {
                             onOpenOnboardingGuide = { viewModel.setOnboardingGuideVisible(true) },
                             onOpenAboutSheet = { viewModel.setAboutSheetVisible(true) },
                             onOpenBackupSheet = { viewModel.setBackupSheetVisible(true) },
+                            isDefaultLauncher = state.isDefaultLauncher,
+                            onOpenDefaultLauncherChooser = { viewModel.openDefaultLauncherChooser(this@MainActivity) },
+                            onOpenBatteryOptimizationSettings = { viewModel.openBatteryOptimizationSettings(this@MainActivity) },
+                            enableDoubleTapLock = state.enableDoubleTapLock,
+                            isAccessibilityServiceActive = state.isAccessibilityServiceActive,
+                            onDoubleTapLockToggled = { enabled -> viewModel.setDoubleTapLockEnabled(enabled, context) },
                             enableLandscapeMode = state.enableLandscapeMode,
                             onLandscapeModeToggled = { viewModel.setLandscapeModeEnabled(it) },
                             iconDisplayMode = state.iconDisplayMode,
@@ -614,6 +629,14 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
+                    // AccessibilityService API Prominent Disclosure Dialog
+                    if (state.showAccessibilityDisclosureDialog) {
+                        com.freelauncher.app.ui.components.AccessibilityDisclosureDialog(
+                            onDismiss = { viewModel.onAccessibilityConsentDeclined() },
+                            onConfirmEnable = { viewModel.onAccessibilityConsentAgreed(this@MainActivity) }
+                        )
+                    }
+
                     // Sheet 2: Transparent Atmosphere & Wallpaper Selector
                     if (state.showWallpaperPicker) {
                         TransparentWallpaperSheet(
@@ -675,11 +698,21 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.hasCategory(android.content.Intent.CATEGORY_HOME) || intent.action == android.content.Intent.ACTION_MAIN) {
+            viewModel.handleHomeButtonPressed()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.hide(WindowInsetsCompat.Type.statusBars())
         viewModel.refreshApps(forceRefresh = true)
         viewModel.refreshDigitalWellbeingStats()
+        viewModel.refreshAccessibilityState(this)
+        viewModel.refreshDefaultLauncherStatus(this)
     }
 }

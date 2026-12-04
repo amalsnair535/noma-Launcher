@@ -48,8 +48,8 @@ class ScribbleRecognizer(
                 )
                 checkOrDownloadModel()
             }
-        } catch (e: Exception) {
-            android.util.Log.e("ScribbleRecognizer", "Failed to initialize ML Kit Digital Ink Recognition", e)
+        } catch (t: Throwable) {
+            android.util.Log.e("ScribbleRecognizer", "Failed to initialize ML Kit Digital Ink Recognition", t)
         }
     }
 
@@ -117,8 +117,8 @@ class ScribbleRecognizer(
             }
 
             result.candidates.map { it.text }
-        } catch (e: Exception) {
-            android.util.Log.e("ScribbleRecognizer", "Error recognizing handwriting ink", e)
+        } catch (t: Throwable) {
+            android.util.Log.e("ScribbleRecognizer", "Error recognizing handwriting ink", t)
             emptyList()
         }
     }

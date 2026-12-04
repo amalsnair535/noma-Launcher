@@ -99,6 +99,7 @@ data class LauncherUiState(
     val showSetPinDialog: Boolean = false,
     val showPinUnlockSheet: Boolean = false,
     val isSearchOnlyMode: Boolean = false,
+    val isDefaultLauncher: Boolean = false,
     val showOnboardingGuide: Boolean = false,
     val showRearrangePinnedDialog: Boolean = false,
     val showAboutSheet: Boolean = false,
@@ -107,6 +108,10 @@ data class LauncherUiState(
     val temperatureUnit: String = "F",
     val enableSwipeDownSearch: Boolean = false,
     val enableScribbleSearch: Boolean = true,
+    val enableDoubleTapLock: Boolean = true,
+    val showAccessibilityDisclosureDialog: Boolean = false,
+    val isAccessibilityConsentGiven: Boolean = false,
+    val isAccessibilityServiceActive: Boolean = false,
     val scribbleSpeedMs: Int = 300,
     val enableMindfulPause: Boolean = false,
     val appPendingMindfulPause: AppItem? = null,
@@ -209,6 +214,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val tempUnit = settingsMap["temperature_unit"] ?: "F"
                 val enableSwipeDownSearch = settingsMap["enable_swipe_down_search"] == "true"
                 val enableScribbleSearch = settingsMap["enable_scribble_search"] != "false"
+                val enableDoubleTapLock = settingsMap["enable_double_tap_lock"] != "false"
+                val accessibilityConsentGiven = settingsMap["accessibility_consent_given"] == "true"
                 val scribbleSpeedMs = settingsMap["scribble_speed_ms"]?.toIntOrNull()?.coerceIn(180, 550) ?: 300
                 val enableMindfulPause = settingsMap["enable_mindful_pause"] == "true"
                 val sixAppsScale = settingsMap["six_apps_scale"]?.toFloatOrNull() ?: 0.9f
@@ -271,6 +278,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         temperatureUnit = tempUnit,
                         enableSwipeDownSearch = enableSwipeDownSearch,
                         enableScribbleSearch = enableScribbleSearch,
+                        enableDoubleTapLock = enableDoubleTapLock,
+                        isAccessibilityConsentGiven = accessibilityConsentGiven,
                         scribbleSpeedMs = scribbleSpeedMs,
                         enableMindfulPause = enableMindfulPause,
                         sixAppsScale = sixAppsScale.coerceIn(0.6f, 1.8f),
@@ -1246,6 +1255,62 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun handleHomeButtonPressed() {
+        clearScribbleSearch()
+        _uiState.update {
+            it.copy(
+                currentScreen = LauncherScreen.HOME,
+                showSettingsSheet = false,
+                showWallpaperPicker = false,
+                showCategoryManagerSheet = false,
+                showAddCategoryDialog = false,
+                showRssManagerDialog = false,
+                showAtmosphericCreator = false,
+                showMinimalIconPackCreator = false,
+                showAboutSheet = false,
+                showBackupSheet = false,
+                showSetPinDialog = false,
+                showPinUnlockSheet = false,
+                showMultiPinDialog = false,
+                showRearrangePinnedDialog = false,
+                showMusicPlayerOverlay = false,
+                isClockEditMode = false,
+                selectedAppForPinning = null
+            )
+        }
+    }
+
+    fun refreshDefaultLauncherStatus(context: Context) {
+        try {
+            val isDefault = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val roleManager = context.getSystemService(Context.ROLE_SERVICE) as? android.app.role.RoleManager
+                roleManager?.isRoleHeld(android.app.role.RoleManager.ROLE_HOME) == true
+            } else {
+                val intent = Intent(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_HOME) }
+                val resolveInfo = context.packageManager.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+                resolveInfo?.activityInfo?.packageName == context.packageName
+            }
+            _uiState.update { it.copy(isDefaultLauncher = isDefault) }
+        } catch (_: Exception) {}
+    }
+
+    fun openBatteryOptimizationSettings(context: Context) {
+        try {
+            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                val appDetailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:${context.packageName}")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(appDetailsIntent)
+            } catch (_: Exception) {}
+        }
+    }
+
     fun openDefaultLauncherChooser(context: Context) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -1379,6 +1444,67 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             repository.updateSetting("enable_swipe_down_search", enabled.toString())
         }
+    }
+
+    fun refreshAccessibilityState(context: Context) {
+        val isActive = com.freelauncher.app.data.service.NomaAccessibilityService.isServiceEnabled(context)
+        _uiState.update { it.copy(isAccessibilityServiceActive = isActive) }
+    }
+
+    fun setShowAccessibilityDisclosureDialog(show: Boolean) {
+        _uiState.update { it.copy(showAccessibilityDisclosureDialog = show) }
+    }
+
+    fun triggerDoubleTapLock(context: Context) {
+        if (!_uiState.value.enableDoubleTapLock) return
+
+        val isActive = com.freelauncher.app.data.service.NomaAccessibilityService.isServiceEnabled(context)
+        _uiState.update { it.copy(isAccessibilityServiceActive = isActive) }
+
+        if (isActive) {
+            com.freelauncher.app.data.service.NomaAccessibilityService.lockScreen(context)
+        } else {
+            if (_uiState.value.isAccessibilityConsentGiven) {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            } else {
+                _uiState.update { it.copy(showAccessibilityDisclosureDialog = true) }
+            }
+        }
+    }
+
+    fun setDoubleTapLockEnabled(enabled: Boolean, context: Context) {
+        _uiState.update { it.copy(enableDoubleTapLock = enabled) }
+        viewModelScope.launch {
+            repository.updateSetting("enable_double_tap_lock", enabled.toString())
+        }
+        if (enabled) {
+            val isActive = com.freelauncher.app.data.service.NomaAccessibilityService.isServiceEnabled(context)
+            _uiState.update { it.copy(isAccessibilityServiceActive = isActive) }
+            if (!isActive) {
+                if (_uiState.value.isAccessibilityConsentGiven) {
+                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                } else {
+                    _uiState.update { it.copy(showAccessibilityDisclosureDialog = true) }
+                }
+            }
+        }
+    }
+
+    fun onAccessibilityConsentAgreed(context: Context) {
+        _uiState.update {
+            it.copy(
+                showAccessibilityDisclosureDialog = false,
+                isAccessibilityConsentGiven = true
+            )
+        }
+        viewModelScope.launch {
+            repository.updateSetting("accessibility_consent_given", "true")
+        }
+        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    fun onAccessibilityConsentDeclined() {
+        _uiState.update { it.copy(showAccessibilityDisclosureDialog = false) }
     }
 
     fun setScribbleSearchEnabled(enabled: Boolean) {

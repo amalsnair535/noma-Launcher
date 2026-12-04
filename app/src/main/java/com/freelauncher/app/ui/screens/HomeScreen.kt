@@ -23,16 +23,20 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -92,6 +96,7 @@ fun HomeScreen(
     onSkipNext: () -> Unit = {},
     onSkipPrevious: () -> Unit = {},
     onDismissMusicPlayer: () -> Unit = {},
+    onDoubleTapLock: () -> Unit = {},
     iconPackManager: IconPackManager? = null
 ) {
     BackHandler(enabled = true) {
@@ -185,6 +190,11 @@ fun HomeScreen(
                             onClearScribble()
                         }
                     },
+                    onDoubleTap = {
+                        if (!isEditMode && !scribbleState.isActive && state.enableDoubleTapLock) {
+                            onDoubleTapLock()
+                        }
+                    },
                     onLongPress = {
                         val now = System.currentTimeMillis()
                         val isDrawingOrRecent = scribbleState.isDrawing || scribbleState.isActive || (now - lastScribbleTime < 800L)
@@ -225,14 +235,18 @@ fun HomeScreen(
                             GesturalAction.SWIPE_LEFT -> {
                                 if (scribbleState.isActive) {
                                     onBackspaceScribble()
+                                } else if (state.enableScribbleSearch) {
+                                    onScribbleStrokeCompleted(completedPoints, GesturalAction.HANDWRITING_STROKE, scribbleRecognizer)
                                 } else {
                                     onClearScribble()
-                                    if (state.showNewsFeed) onNavigate(LauncherScreen.RSS_FEED)
                                 }
                             }
                             GesturalAction.SWIPE_RIGHT -> {
-                                onClearScribble()
-                                if (!scribbleState.isActive && state.showTimeAway) onNavigate(LauncherScreen.TIME_AWAY)
+                                if (state.enableScribbleSearch) {
+                                    onScribbleStrokeCompleted(completedPoints, GesturalAction.HANDWRITING_STROKE, scribbleRecognizer)
+                                } else {
+                                    onClearScribble()
+                                }
                             }
                             GesturalAction.HANDWRITING_STROKE -> {
                                 if (state.enableScribbleSearch) {
@@ -263,34 +277,6 @@ fun HomeScreen(
             )
             .testTag("home_screen_root")
     ) {
-        // Edge gesture hints when not editing or searching (Only shown if gesture hints setting is enabled)
-        if (!isEditMode && !scribbleState.isActive && state.showGestureHints) {
-            // Left hint: Time Away Screen
-            if (state.showTimeAway) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = 6.dp)
-                        .width(3.dp)
-                        .height(28.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f))
-                )
-            }
-            // Right hint: News Feed
-            if (state.showNewsFeed) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 6.dp)
-                        .width(3.dp)
-                        .height(28.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f))
-                )
-            }
-        }
-
         // Top Edit Mode Header Badge & Drag Indicator
         if (isEditMode) {
             Surface(
@@ -448,10 +434,11 @@ fun HomeScreen(
                     Text(
                         text = dateText,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Normal,
-                            letterSpacing = 0.5.sp
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.5.sp,
+                            shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(0f, 2f), blurRadius = 6f)
                         ),
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.95f),
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .scale(clockAnimScale.coerceAtMost(1.2f))
@@ -465,31 +452,48 @@ fun HomeScreen(
                             .testTag("home_date_text")
                     )
 
-                    // Text-Only Weather & Battery Glance
+                    // Weather & Battery Glance Button (Refined Translucent Pill)
                     if (state.showWeatherBatteryGlance) {
                         val batteryStr = if (state.isBatteryCharging) "⚡ ${state.batteryLevel}%" else "${state.batteryLevel}%"
                         val weatherPart = state.weatherText ?: if (state.temperatureUnit == "C") "22°C Clear" else "72°F Clear"
                         val glanceText = "$weatherPart • $batteryStr"
 
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = glanceText,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Medium,
-                                letterSpacing = 0.5.sp,
-                                fontSize = 13.sp
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            onClick = {
+                                LauncherHaptics.playClick(context)
+                            },
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
+                            border = androidx.compose.foundation.BorderStroke(
+                                0.75.dp,
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.20f)
                             ),
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
-                            textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .scale(clockAnimScale.coerceAtMost(1.15f))
                                 .testTag("home_weather_battery_glance")
-                        )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = glanceText,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.Medium,
+                                        letterSpacing = 0.6.sp,
+                                        fontSize = 12.5.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.90f)
+                                )
+                            }
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Quick Action Icons Row: Configurable Shortcut & Dialer Icon
+                    // Quick Action Icons Row: Configurable Shortcut & Dialer Icon (Refined Glassmorphism Buttons)
                     if (!isEditMode) {
                         val whatsappApp = remember(state.installedApps) {
                             state.installedApps.find { it.packageName == "com.whatsapp" || it.packageName == "com.whatsapp.w4b" || it.label.equals("whatsapp", ignoreCase = true) }
@@ -499,15 +503,16 @@ fun HomeScreen(
                         }
 
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .scale(clockAnimScale.coerceAtMost(1.1f))
                                 .padding(vertical = 4.dp)
                         ) {
-                            // Configurable Shortcut Icon Button
+                            // Configurable Shortcut Icon Button (Music / WhatsApp / Camera / Search)
                             Surface(
                                 onClick = {
+                                    LauncherHaptics.playClick(context)
                                     when (state.homeCustomShortcut) {
                                         "music" -> onOpenMusicPlayer()
                                         "search" -> onOpenSearch()
@@ -543,12 +548,14 @@ fun HomeScreen(
                                     }
                                 },
                                 shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                                 border = androidx.compose.foundation.BorderStroke(
-                                    0.8.dp,
-                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                                    0.75.dp,
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.20f)
                                 ),
-                                modifier = Modifier.size(38.dp).testTag("home_custom_shortcut_button")
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .testTag("home_custom_shortcut_button")
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     when (state.homeCustomShortcut) {
@@ -562,7 +569,7 @@ fun HomeScreen(
                                             imageVector = Icons.Default.Search,
                                             contentDescription = "Search Lens",
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                                            modifier = Modifier.size(17.dp)
+                                            modifier = Modifier.size(18.dp)
                                         )
                                         "whatsapp" -> Icon(
                                             imageVector = Icons.AutoMirrored.Outlined.Chat,
@@ -588,37 +595,44 @@ fun HomeScreen(
 
                             // Dialer Icon Button
                             Surface(
-                                onClick = onOpenDialer,
+                                onClick = {
+                                    LauncherHaptics.playClick(context)
+                                    onOpenDialer()
+                                },
                                 shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                                 border = androidx.compose.foundation.BorderStroke(
-                                    0.8.dp,
-                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                                    0.75.dp,
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.20f)
                                 ),
-                                modifier = Modifier.size(38.dp).testTag("home_dialer_button")
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .testTag("home_dialer_button")
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Outlined.Call,
                                         contentDescription = "Open Dialer",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
 
                     // Contextual Greeting
                     Text(
                         text = greetingText,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Light,
-                            letterSpacing = 1.sp
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 1.2.sp,
+                            fontSize = 14.5.sp,
+                            shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(0f, 2f), blurRadius = 6f)
                         ),
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f),
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .scale(clockAnimScale.coerceAtMost(1.15f))
@@ -637,9 +651,10 @@ fun HomeScreen(
                             text = "$timeFormatted phone-free today",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Medium,
-                                letterSpacing = 0.5.sp
+                                letterSpacing = 0.5.sp,
+                                shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(0f, 2f), blurRadius = 6f)
                             ),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.90f),
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .scale(clockAnimScale.coerceAtMost(1.1f))

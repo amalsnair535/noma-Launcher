@@ -135,69 +135,73 @@ object DigitalWellbeingService {
         context: Context,
         focusSessions: List<FocusSessionEntity>
     ): List<FocusDayUsageData> {
-        val hasPermission = hasUsagePermission(context)
-        val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
-        val ignoredPackages = ignoredPackagesFor(context)
+        return try {
+            val hasPermission = hasUsagePermission(context)
+            val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
+            val ignoredPackages = ignoredPackagesFor(context)
 
-        val results = mutableListOf<FocusDayUsageData>()
-        val now = System.currentTimeMillis()
+            val results = mutableListOf<FocusDayUsageData>()
+            val now = System.currentTimeMillis()
 
-        // Query the last 7 days ending today (6 days ago -> today)
-        for (i in 6 downTo 0) {
-            val startCal = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_YEAR, -i)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
+            // Query the last 7 days ending today (6 days ago -> today)
+            for (i in 6 downTo 0) {
+                val startCal = Calendar.getInstance().apply {
+                    add(Calendar.DAY_OF_YEAR, -i)
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
 
-            val endCal = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_YEAR, -i)
-                set(Calendar.HOUR_OF_DAY, 23)
-                set(Calendar.MINUTE, 59)
-                set(Calendar.SECOND, 59)
-                set(Calendar.MILLISECOND, 999)
-            }
+                val endCal = Calendar.getInstance().apply {
+                    add(Calendar.DAY_OF_YEAR, -i)
+                    set(Calendar.HOUR_OF_DAY, 23)
+                    set(Calendar.MINUTE, 59)
+                    set(Calendar.SECOND, 59)
+                    set(Calendar.MILLISECOND, 999)
+                }
 
-            val startTime = startCal.timeInMillis
-            val isToday = (i == 0)
-            val endTime = if (isToday) now else endCal.timeInMillis
-            val dateKey = DateTimeUtils.format(startCal.time, DateTimeUtils.Patterns.DATE_ISO)
-            val dayLetter = DateTimeUtils.format(startCal.time, DateTimeUtils.Patterns.DAY_LETTER).take(1).uppercase(Locale.ROOT)
+                val startTime = startCal.timeInMillis
+                val isToday = (i == 0)
+                val endTime = if (isToday) now else endCal.timeInMillis
+                val dateKey = DateTimeUtils.format(startCal.time, DateTimeUtils.Patterns.DATE_ISO)
+                val dayLetter = DateTimeUtils.format(startCal.time, DateTimeUtils.Patterns.DAY_LETTER).take(1).uppercase(Locale.ROOT)
 
-            val sessionsOnDay = focusSessions.filter { it.dateString == dateKey }
-            val focusSessionMins = sessionsOnDay.sumOf { it.sessionMinutes }
+                val sessionsOnDay = focusSessions.filter { it.dateString == dateKey }
+                val focusSessionMins = sessionsOnDay.sumOf { it.sessionMinutes }
 
-            val raw = if (hasPermission && usageStatsManager != null) {
-                val phoneActiveAtStart = isForegroundActiveBefore(usageStatsManager, startTime)
-                computeDayRawUsage(usageStatsManager, startTime, endTime, phoneActiveAtStart, ignoredPackages)
-            } else {
-                DayRawUsage.EMPTY
-            }
+                val raw = if (hasPermission && usageStatsManager != null) {
+                    val phoneActiveAtStart = isForegroundActiveBefore(usageStatsManager, startTime)
+                    computeDayRawUsage(usageStatsManager, startTime, endTime, phoneActiveAtStart, ignoredPackages)
+                } else {
+                    DayRawUsage.EMPTY
+                }
 
-            val calculatedScore = calculateDigitalWellbeingFocusScore(
-                screenTimeMinutes = raw.screenTimeMinutes,
-                unlocks = raw.unlockCount,
-                focusSessionMinutes = focusSessionMins,
-                hasPermission = hasPermission
-            )
-
-            results.add(
-                FocusDayUsageData(
-                    dayLetter = dayLetter,
-                    dateKey = dateKey,
-                    focusScore = calculatedScore,
-                    unlocks = raw.unlockCount,
+                val calculatedScore = calculateDigitalWellbeingFocusScore(
                     screenTimeMinutes = raw.screenTimeMinutes,
-                    isToday = isToday,
+                    unlocks = raw.unlockCount,
                     focusSessionMinutes = focusSessionMins,
-                    longestBreakMinutes = raw.longestBreakMinutes
+                    hasPermission = hasPermission
                 )
-            )
-        }
 
-        return results
+                results.add(
+                    FocusDayUsageData(
+                        dayLetter = dayLetter,
+                        dateKey = dateKey,
+                        focusScore = calculatedScore,
+                        unlocks = raw.unlockCount,
+                        screenTimeMinutes = raw.screenTimeMinutes,
+                        isToday = isToday,
+                        focusSessionMinutes = focusSessionMins,
+                        longestBreakMinutes = raw.longestBreakMinutes
+                    )
+                )
+            }
+
+            results
+        } catch (_: Throwable) {
+            emptyList()
+        }
     }
 
     /**

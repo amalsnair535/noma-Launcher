@@ -190,20 +190,28 @@ fun OnboardingSheet(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         GestureCard(
-                            direction = "← Swipe Left",
-                            title = "Time Away",
-                            description = "Waking hours phone-free time & break stats",
-                            icon = Icons.Outlined.HourglassTop,
-                            modifier = Modifier.weight(1f)
-                        )
-                        GestureCard(
-                            direction = "→ Swipe Right",
+                            direction = "← Swipe Left (6 Apps)",
                             title = "News Feed",
                             description = "Clean, ad-free RSS news reader",
                             icon = Icons.Outlined.RssFeed,
                             modifier = Modifier.weight(1f)
                         )
+                        GestureCard(
+                            direction = "→ Swipe Right (6 Apps)",
+                            title = "Time Away",
+                            description = "Waking hours phone-free time & break stats",
+                            icon = Icons.Outlined.HourglassTop,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
+
+                    GestureCard(
+                        direction = "✏️ Draw on Canvas",
+                        title = "Scribble to Search",
+                        description = "Draw letters on Home canvas for instant app search. Tune Scribble Speed (180–550ms) in Settings -> Gestures.",
+                        icon = Icons.Outlined.Edit,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
@@ -229,6 +237,16 @@ fun OnboardingSheet(
                                 letterSpacing = 0.8.sp
                             ),
                             color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "• Scribble to Search: Draw any letter (e.g., 'A', 'T', 'X') or app name on the Home Screen canvas to find apps instantly.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "• Scribble Speed Adjustment: Fine-tune the multi-stroke recognition delay (180ms for fast single strokes up to 550ms for relaxed multi-stroke writing) in Settings -> Gestures.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = "• Long-press the time card on Home screen to drag and place anywhere or scale its size.",

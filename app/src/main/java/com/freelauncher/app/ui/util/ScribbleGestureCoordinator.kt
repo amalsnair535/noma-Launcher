@@ -74,18 +74,11 @@ object ScribbleGestureCoordinator {
 
         val straightnessRatio = if (pathLength > 0) totalDistance / pathLength else 0f
 
-        // System Swipe Determination:
+        // System Swipe Determination (Vertical Navigation):
         val isLinearMovement = straightnessRatio > 0.80f && directionChanges <= 1
-        val isHorizontalSwipeZone = start.x < (screenWidthPx * 0.38f) || start.x > (screenWidthPx * 0.62f)
 
         if (isLinearMovement) {
-            if (abs(deltaX) > abs(deltaY) * 1.2f) {
-                // Horizontal Swipes (RSS Feed / Time Away)
-                if (isHorizontalSwipeZone && totalDistance > swipeThresholdPx && velocity > 0.5f) {
-                    if (deltaX < -swipeThresholdPx) return GesturalAction.SWIPE_LEFT
-                    if (deltaX > swipeThresholdPx) return GesturalAction.SWIPE_RIGHT
-                }
-            } else if (abs(deltaY) > abs(deltaX) * 1.2f) {
+            if (abs(deltaY) > abs(deltaX) * 1.2f) {
                 // Vertical Swipes (Six Apps / Search)
                 if (deltaY < -swipeThresholdPx && velocity > 0.75f && start.y > 400f) {
                     return GesturalAction.SWIPE_UP

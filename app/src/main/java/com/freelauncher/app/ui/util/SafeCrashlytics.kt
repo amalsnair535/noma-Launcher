@@ -15,16 +15,16 @@ object SafeCrashlytics {
             } else {
                 Log.w(TAG, "Firebase not initialized. Suppressed Crashlytics record.", throwable)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Could not record exception to Crashlytics: ${e.message}", throwable)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not record exception to Crashlytics: ${t.message}", throwable)
         }
     }
 
     fun logException(throwable: Throwable) {
         try {
             FirebaseCrashlytics.getInstance().recordException(throwable)
-        } catch (e: Exception) {
-            Log.e(TAG, "Could not record exception to Crashlytics: ${e.message}", throwable)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not record exception to Crashlytics: ${t.message}", throwable)
         }
     }
 }

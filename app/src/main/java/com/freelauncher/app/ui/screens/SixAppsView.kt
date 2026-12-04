@@ -27,7 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -119,26 +121,14 @@ fun SixAppsView(
             .statusBarsPadding()
             .pointerInput(isLocked, screenWidthPx) {
                 if (!isLocked) {
-                    var isStartedInSafeZone = true
                     detectDragGestures(
-                        onDragStart = { startOffset ->
+                        onDragStart = {
                             totalDragY = 0f
                             totalDragX = 0f
-                            val gestureEdgeMargin = 32.dp.toPx()
-                            isStartedInSafeZone = startOffset.x in gestureEdgeMargin..(screenWidthPx - gestureEdgeMargin)
                         },
                         onDragEnd = {
-                            if (!isStartedInSafeZone) return@detectDragGestures
-                            val threshold = 60f
-                            if (abs(totalDragY) > abs(totalDragX)) {
-                                if (totalDragY > threshold) {
-                                    // Dragged down -> back to Home
-                                    onNavigate(LauncherScreen.HOME)
-                                } else if (totalDragY < -threshold) {
-                                    // Dragged up -> All Apps & Search
-                                    onNavigate(LauncherScreen.ALL_APPS)
-                                }
-                            } else {
+                            val threshold = 50f
+                            if (abs(totalDragX) > abs(totalDragY)) {
                                 if (totalDragX < -threshold && state.showNewsFeed) {
                                     // Dragged left -> RSS Feed
                                     onNavigate(LauncherScreen.RSS_FEED)
@@ -146,14 +136,20 @@ fun SixAppsView(
                                     // Dragged right -> Time Away
                                     onNavigate(LauncherScreen.TIME_AWAY)
                                 }
+                            } else {
+                                if (totalDragY > threshold) {
+                                    // Dragged down -> back to Home
+                                    onNavigate(LauncherScreen.HOME)
+                                } else if (totalDragY < -threshold) {
+                                    // Dragged up -> All Apps & Search
+                                    onNavigate(LauncherScreen.ALL_APPS)
+                                }
                             }
                         },
                         onDrag = { change, dragAmount ->
-                            if (isStartedInSafeZone) {
-                                change.consume()
-                                totalDragY += dragAmount.y
-                                totalDragX += dragAmount.x
-                            }
+                            change.consume()
+                            totalDragY += dragAmount.y
+                            totalDragX += dragAmount.x
                         }
                     )
                 }
@@ -229,10 +225,11 @@ fun SixAppsView(
                         Text(
                             text = dateText,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Normal,
-                                letterSpacing = 0.5.sp
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = 0.5.sp,
+                                shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(0f, 2f), blurRadius = 6f)
                             ),
-                            color = MaterialTheme.colorScheme.secondary
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.95f)
                         )
                     }
                 }
@@ -246,23 +243,40 @@ fun SixAppsView(
                 ) {
                     val pinned = state.pinnedApps.take(6)
                     if (pinned.isEmpty()) {
-                        Column(
-                            horizontalAlignment = Alignment.Start,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.70f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                            modifier = Modifier.padding(16.dp)
                         ) {
-                            Text(
-                                text = "Your quick access slots are empty.",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                            if (!isLocked) {
-                                Button(
-                                    onClick = onOpenMultiPin,
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Add Apps (0/6)")
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                horizontalAlignment = Alignment.Start,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = "Your quick access slots are empty.",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (isLocked) "Triple-tap to unlock and select apps." else "Add up to 6 apps for a distraction-free home.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (!isLocked) {
+                                    Button(
+                                        onClick = onOpenMultiPin,
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                    ) {
+                                        Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Add Apps (0/6)", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                                    }
                                 }
                             }
                         }
@@ -412,10 +426,11 @@ fun SixAppsView(
                     Text(
                         text = dateText,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Normal,
-                            letterSpacing = 0.5.sp
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.5.sp,
+                            shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(0f, 2f), blurRadius = 6f)
                         ),
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.95f),
                         textAlign = TextAlign.Center
                     )
                 }
@@ -433,52 +448,53 @@ fun SixAppsView(
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     if (state.pinnedApps.isEmpty()) {
-                        Column(
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.70f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 32.dp),
-                            horizontalAlignment = Alignment.Start,
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                                .padding(vertical = 16.dp)
                         ) {
-                            Text(
-                                text = "Your quick access slots are empty.",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.secondary,
-                                textAlign = TextAlign.Start
-                            )
-                            Text(
-                                text = if (isLocked) "Triple-tap to unlock and select apps." else "Add up to 6 apps for a distraction-free home.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
-                                textAlign = TextAlign.Start
-                            )
-                            if (!isLocked) {
-                                Surface(
-                                    onClick = onOpenMultiPin,
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(56.dp)
-                                        .testTag("add_first_app_button")
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                horizontalAlignment = Alignment.Start,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = "Your quick access slots are empty.",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Start
+                                )
+                                Text(
+                                    text = if (isLocked) "Triple-tap to unlock and select apps." else "Add up to 6 apps for a distraction-free home.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Start
+                                )
+                                if (!isLocked) {
+                                    Button(
+                                        onClick = onOpenMultiPin,
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .testTag("add_first_app_button")
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Add,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(18.dp)
                                         )
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = "Add Apps (0/6)",
-                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                fontWeight = FontWeight.Medium,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
+                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                                         )
                                     }
                                 }
@@ -683,9 +699,10 @@ fun LandscapeAppGridItem(
             style = MaterialTheme.typography.titleMedium.copy(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Light,
-                letterSpacing = 0.2.sp
+                letterSpacing = 0.2.sp,
+                shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), offset = Offset(0f, 2f), blurRadius = 6f)
             ),
-            color = MaterialTheme.colorScheme.onBackground,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.95f),
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false)

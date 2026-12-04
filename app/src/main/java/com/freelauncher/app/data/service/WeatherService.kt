@@ -52,8 +52,13 @@ class WeatherService(
 
     private val client = NetworkClientModule.sharedOkHttpClient
 
-    private val fusedLocationClient =
-        LocationServices.getFusedLocationProviderClient(context)
+    private val fusedLocationClient by lazy {
+        try {
+            LocationServices.getFusedLocationProviderClient(context)
+        } catch (_: Throwable) {
+            null
+        }
+    }
 
     /**
      * Main weather function.
@@ -219,11 +224,13 @@ class WeatherService(
             return null
         }
 
+        val client = fusedLocationClient ?: return null
+
         return try {
 
             // Try last known location first.
             val lastLocation =
-                fusedLocationClient.lastLocation.await()
+                client.lastLocation.await()
 
             if (lastLocation != null) {
                 Log.d(TAG, "Using last known Android location")
@@ -235,7 +242,7 @@ class WeatherService(
                 CancellationTokenSource()
 
             val location =
-                fusedLocationClient.getCurrentLocation(
+                client.getCurrentLocation(
                     Priority.PRIORITY_BALANCED_POWER_ACCURACY,
                     cancellationTokenSource.token
                 ).await()
