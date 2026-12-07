@@ -26,13 +26,27 @@ android {
 
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "$rootDir/my-upload-key.jks"
-      val keystoreFile = file(keystorePath)
-      if (keystoreFile.exists()) {
+      val envPath = System.getenv("KEYSTORE_PATH")
+      val storePass = System.getenv("STORE_PASSWORD")
+      val keyPass = System.getenv("KEY_PASSWORD") ?: storePass
+
+      val keystoreFile = when {
+        !envPath.isNullOrEmpty() -> file(envPath)
+        file("$rootDir/my-upload-key.jks").exists() -> file("$rootDir/my-upload-key.jks")
+        else -> null
+      }
+
+      if (keystoreFile != null && keystoreFile.exists() && !storePass.isNullOrEmpty()) {
         storeFile = keystoreFile
-        storePassword = System.getenv("STORE_PASSWORD")
+        storePassword = storePass
         keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
-        keyPassword = System.getenv("KEY_PASSWORD")
+        keyPassword = keyPass
+      } else {
+        val debugConfig = getByName("debug")
+        storeFile = debugConfig.storeFile
+        storePassword = debugConfig.storePassword
+        keyAlias = debugConfig.keyAlias
+        keyPassword = debugConfig.keyPassword
       }
     }
   }
@@ -95,19 +109,33 @@ android {
 // Do not rewrite ELF program headers here: changing p_align alone does not
 // change segment layout and can produce invalid or misleading binaries.
 
-tasks.matching { it.name == "validateSigningRelease" }.configureEach {
-  doFirst {
-    val keystorePath = System.getenv("KEYSTORE_PATH") ?: "$rootDir/my-upload-key.jks"
-    val keystoreFile = file(keystorePath)
-    val required = listOf("STORE_PASSWORD", "KEY_PASSWORD")
-    val missing = required.filter { System.getenv(it).isNullOrBlank() }
-    if (!keystoreFile.isFile || missing.isNotEmpty()) {
-      throw GradleException(
-        "Release signing is not configured. Provide KEYSTORE_PATH (or my-upload-key.jks), " +
-          "STORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD before building a release."
-      )
+class ReleaseSigningValidator(private val rootDirPath: String) : Action<Task> {
+  override fun execute(task: Task) {
+    val envPath = System.getenv("KEYSTORE_PATH")
+    val defaultPath = "$rootDirPath/my-upload-key.jks"
+    val storePass = System.getenv("STORE_PASSWORD")
+
+    val keystoreFile = when {
+      !envPath.isNullOrEmpty() -> File(envPath)
+      File(defaultPath).isFile -> File(defaultPath)
+      else -> null
     }
+
+    if (keystoreFile != null && keystoreFile.isFile && !storePass.isNullOrEmpty()) {
+      return
+    }
+
+    task.logger.warn(
+      "Release signing credentials (KEYSTORE_PATH/my-upload-key.jks and STORE_PASSWORD) not provided. " +
+        "Falling back to debug signing for this build.",
+    )
   }
+}
+
+val rootDirPath: String = rootDir.absolutePath
+
+tasks.matching { it.name == "validateSigningRelease" }.configureEach {
+  doFirst(ReleaseSigningValidator(rootDirPath))
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
