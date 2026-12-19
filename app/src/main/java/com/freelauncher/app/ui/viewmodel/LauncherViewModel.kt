@@ -165,10 +165,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         observeMediaSession()
         loadSettings()
         observeDatabase()
-        refreshApps()
+        refreshApps(forceRefresh = true)
         syncFeeds()
         refreshDigitalWellbeingStats()
         startBatteryAndWeatherMonitoring()
+        startPackageMonitoring()
     }
 
     private fun observeMediaSession() {
@@ -1743,6 +1744,60 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
 
         updateWeatherMonitoringState()
+    }
+
+    private fun startPackageMonitoring() {
+        try {
+            val app = getApplication<Application>()
+            val launcherApps = app.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? android.content.pm.LauncherApps
+            if (launcherApps != null) {
+                val callback = object : android.content.pm.LauncherApps.Callback() {
+                    override fun onPackageAdded(packageName: String, user: android.os.UserHandle) {
+                        repository.invalidateAppCache()
+                        refreshApps(forceRefresh = true)
+                    }
+                    override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) {
+                        repository.invalidateAppCache()
+                        refreshApps(forceRefresh = true)
+                    }
+                    override fun onPackageChanged(packageName: String, user: android.os.UserHandle) {
+                        repository.invalidateAppCache()
+                        refreshApps(forceRefresh = true)
+                    }
+                    override fun onPackagesAvailable(packageNames: Array<out String>, user: android.os.UserHandle, replacing: Boolean) {
+                        repository.invalidateAppCache()
+                        refreshApps(forceRefresh = true)
+                    }
+                    override fun onPackagesUnavailable(packageNames: Array<out String>, user: android.os.UserHandle, replacing: Boolean) {
+                        repository.invalidateAppCache()
+                        refreshApps(forceRefresh = true)
+                    }
+                }
+                launcherApps.registerCallback(callback)
+            }
+
+            val filter = android.content.IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addDataScheme("package")
+            }
+            val receiver = object : android.content.BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    repository.invalidateAppCache()
+                    refreshApps(forceRefresh = true)
+                }
+            }
+            androidx.core.content.ContextCompat.registerReceiver(
+                app,
+                receiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+            )
+        } catch (e: Exception) {
+            com.freelauncher.app.ui.util.SafeCrashlytics.logException(e)
+        }
     }
 
     private fun updateWeatherMonitoringState() {

@@ -371,7 +371,7 @@ fun SettingsSheet(
                             Triple("personalization", "personalization", "Themes, wallpaper, & typography"),
                             Triple("layout", "home screen", "Clock styles, greeting, layout, & glance options"),
                             Triple("apps", "apps & icons", "Icon packs, icon customization, & app drawer"),
-                            Triple("gestures", "gestures", "Swipe actions, double-tap to sleep, & scribble search"),
+                            Triple("gestures", "gestures", "Swipe actions & scribble search"),
                             Triple("focus", "focus & privacy", "App lock, secret PIN, biometrics, & mindful pause"),
                             Triple("feeds", "feeds & content", "RSS news feeds, feeds manager, & content settings"),
                             Triple("backup", "backup & restore", "Export or import launcher setup & layout JSON"),
@@ -1023,39 +1023,7 @@ fun SettingsSheet(
                                         }
                                     }
 
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), modifier = Modifier.padding(horizontal = 16.dp))
 
-                                    // Double-Tap to Lock Screen
-                                    val isFeatureActive = enableDoubleTapLock && isAccessibilityServiceActive
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                LauncherHaptics.playClick(context)
-                                                onDoubleTapLockToggled(!enableDoubleTapLock)
-                                            }
-                                            .padding(16.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text("Double-Tap to Lock Screen", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium))
-                                            Text(
-                                                if (isFeatureActive) "Service active. Double-tap empty space on home screen to lock display."
-                                                else if (!enableDoubleTapLock) "Feature disabled in settings"
-                                                else "Turn off display by double-tapping empty space on home screen",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
-                                        Switch(
-                                            checked = isFeatureActive,
-                                            onCheckedChange = { isChecked ->
-                                                LauncherHaptics.playClick(context)
-                                                onDoubleTapLockToggled(isChecked)
-                                            }
-                                        )
-                                    }
                                 }
                             }
                         }

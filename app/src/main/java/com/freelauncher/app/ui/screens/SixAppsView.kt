@@ -681,7 +681,7 @@ fun LandscapeAppGridItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start
     ) {
-        val shouldShowIcon = iconDisplayMode != com.freelauncher.app.data.models.IconDisplayMode.TEXT_ONLY && alignment == com.freelauncher.app.data.models.SixAppsAlignment.LEFT
+        val shouldShowIcon = iconDisplayMode != com.freelauncher.app.data.models.IconDisplayMode.TEXT_ONLY
         if (shouldShowIcon) {
             com.freelauncher.app.ui.components.AppIcon(
                 app = app,
@@ -769,7 +769,7 @@ fun SixAppRowItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = rowArrangement
     ) {
-        val shouldShowIcon = iconDisplayMode != com.freelauncher.app.data.models.IconDisplayMode.TEXT_ONLY && alignment == com.freelauncher.app.data.models.SixAppsAlignment.LEFT
+        val shouldShowIcon = iconDisplayMode != com.freelauncher.app.data.models.IconDisplayMode.TEXT_ONLY
         if (shouldShowIcon) {
             com.freelauncher.app.ui.components.AppIcon(
                 app = app,

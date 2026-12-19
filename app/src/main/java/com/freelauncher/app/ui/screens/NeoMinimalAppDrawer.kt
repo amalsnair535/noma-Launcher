@@ -420,7 +420,7 @@ fun NeoMinimalAppDrawer(
                                                 com.freelauncher.app.data.models.AllAppsAlignment.RIGHT -> Arrangement.End
                                             }
                                         ) {
-                                            if (state.iconDisplayMode != com.freelauncher.app.data.models.IconDisplayMode.TEXT_ONLY && state.allAppsAlignment == com.freelauncher.app.data.models.AllAppsAlignment.LEFT) {
+                                            if (state.iconDisplayMode != com.freelauncher.app.data.models.IconDisplayMode.TEXT_ONLY) {
                                                 com.freelauncher.app.ui.components.AppIcon(
                                                     app = app,
                                                     mode = state.iconDisplayMode,
@@ -568,7 +568,7 @@ fun NeoMinimalAppDrawer(
                                             com.freelauncher.app.data.models.AllAppsAlignment.RIGHT -> Arrangement.End
                                         }
                                     ) {
-                                        if (state.iconDisplayMode != com.freelauncher.app.data.models.IconDisplayMode.TEXT_ONLY && state.allAppsAlignment == com.freelauncher.app.data.models.AllAppsAlignment.LEFT) {
+                                        if (state.iconDisplayMode != com.freelauncher.app.data.models.IconDisplayMode.TEXT_ONLY) {
                                             com.freelauncher.app.ui.components.AppIcon(
                                                 app = app,
                                                 mode = state.iconDisplayMode,

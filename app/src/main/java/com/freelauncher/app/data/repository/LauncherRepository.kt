@@ -212,6 +212,10 @@ class LauncherRepository(
         saveAppCategoryOverrides(current)
     }
 
+    fun invalidateAppCache() {
+        appManager.invalidateCache()
+    }
+
     suspend fun getInstalledApps(forceRefresh: Boolean = false): List<AppItem> {
         val pinned = getPinnedIds()
         val rawApps = appManager.getInstalledApps(pinned, forceRefresh)
