@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.freelauncher.app.data.models.AppItem
+import com.freelauncher.app.data.models.HomeLayoutStyle
 import com.freelauncher.app.data.service.IconPackManager
 import com.freelauncher.app.data.service.ScribbleRecognizer
 import com.freelauncher.app.ui.components.ClockStyle
@@ -314,8 +315,16 @@ fun HomeScreen(
             }
         }
 
-        // Main Time Card Container with Free Movement / Drag Offset & Scaling
+        // Main Home Layout Content Container
         if ((!state.hideEverythingOnHome && !scribbleState.isActive) || isEditMode) {
+            if (!isEditMode && state.homeLayoutStyle == HomeLayoutStyle.AMBIENT) {
+                com.freelauncher.app.ui.components.AmbientHomeLayout(
+                    state = state,
+                    currentTimeFlow = currentTimeFlow,
+                    greetingText = greetingText,
+                    onOpenClock = onOpenClock
+                )
+            } else {
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -373,17 +382,16 @@ fun HomeScreen(
                                         )
                                         .padding(vertical = 16.dp, horizontal = 18.dp)
                                 } else {
-                                    Modifier.padding(vertical = 6.dp, horizontal = 8.dp)
+                                    Modifier.padding(vertical = 4.dp, horizontal = 8.dp)
                                 }
                             )
-                            .pointerInput(isEditMode) {
-                                if (isEditMode) {
-                                    detectHorizontalDragGestures(
-                                        onDragStart = {
-                                            clockSwipeAccumulator = 0f
-                                        },
-                                        onDragEnd = {
-                                            val swipeThreshold = 50f
+                            .pointerInput(Unit) {
+                                detectHorizontalDragGestures(
+                                    onDragStart = {
+                                        clockSwipeAccumulator = 0f
+                                    },
+                                    onDragEnd = {
+                                        val swipeThreshold = 50f
                                             if (clockSwipeAccumulator < -swipeThreshold) {
                                                 val nextIndex = (latestStyleIndex + 1) % allClockStyles.size
                                                 val targetStyle = allClockStyles[nextIndex]
@@ -399,7 +407,6 @@ fun HomeScreen(
                                         change.consume()
                                         clockSwipeAccumulator += dragAmount
                                     }
-                                }
                             }
                             .combinedClickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -448,7 +455,7 @@ fun HomeScreen(
                                     onOpenCalendar()
                                 }
                             }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
                             .testTag("home_date_text")
                     )
 
@@ -662,6 +669,7 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
             }
         }
 

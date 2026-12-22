@@ -539,9 +539,11 @@ class MainActivity : FragmentActivity() {
                             disableSixAppsView = state.disableSixAppsView,
                             onDisableSixAppsViewToggled = { viewModel.setDisableSixAppsView(it) },
                             homeCustomShortcut = state.homeCustomShortcut,
+                            homeLayoutStyle = state.homeLayoutStyle,
                             installedApps = state.installedApps,
                             iconPackManager = viewModel.iconPackManager,
                             onHomeCustomShortcutChanged = { viewModel.setHomeCustomShortcut(it) },
+                            onHomeLayoutStyleChanged = { viewModel.setHomeLayoutStyle(it) },
                         ) { viewModel.setSettingsSheetVisible(visible = false) }
                     }
 

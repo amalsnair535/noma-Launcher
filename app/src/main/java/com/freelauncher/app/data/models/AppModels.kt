@@ -50,6 +50,17 @@ enum class AppCategory(val title: String) {
     }
 }
 
+enum class HomeLayoutStyle(val id: String, val displayName: String, val subtitle: String) {
+    CLASSIC("classic", "Default List", "Clean, fast, text-first"),
+    AMBIENT("ambient", "Ambient", "Wallpaper-first, calm and elegant");
+
+    companion object {
+        fun fromName(name: String): HomeLayoutStyle {
+            return entries.find { it.name.equals(name, ignoreCase = true) || it.id.equals(name, ignoreCase = true) } ?: CLASSIC
+        }
+    }
+}
+
 enum class AppDrawerStyle(val id: String, val displayName: String, val subtitle: String) {
     NEO_MINIMAL("neo_minimal", "Neo Minimal", "Centered text list with swipe categories & floating search"),
     CLASSIC("classic", "Classic", "Original text list with top category tabs");

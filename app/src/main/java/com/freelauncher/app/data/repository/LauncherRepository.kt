@@ -302,6 +302,15 @@ class LauncherRepository(
         settingDao.setSetting(LauncherSettingEntity("app_drawer_style", style.name))
     }
 
+    suspend fun getHomeLayoutStyle(): HomeLayoutStyle = withContext(Dispatchers.IO) {
+        val raw = settingDao.getSettingValue("home_layout_style")
+        if (raw != null) HomeLayoutStyle.fromName(raw) else HomeLayoutStyle.CLASSIC
+    }
+
+    suspend fun saveHomeLayoutStyle(style: HomeLayoutStyle) = withContext(Dispatchers.IO) {
+        settingDao.setSetting(LauncherSettingEntity("home_layout_style", style.name))
+    }
+
     suspend fun getDisableSixAppsView(): Boolean = withContext(Dispatchers.IO) {
         val raw = settingDao.getSettingValue("disable_six_apps_view")
         raw?.toBooleanStrictOrNull() ?: false

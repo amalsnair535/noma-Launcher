@@ -127,9 +127,11 @@ fun SettingsSheet(
     disableSixAppsView: Boolean = false,
     onDisableSixAppsViewToggled: (Boolean) -> Unit = {},
     homeCustomShortcut: String = "music",
+    homeLayoutStyle: com.freelauncher.app.data.models.HomeLayoutStyle = com.freelauncher.app.data.models.HomeLayoutStyle.CLASSIC,
     installedApps: List<com.freelauncher.app.data.models.AppItem> = emptyList(),
     iconPackManager: com.freelauncher.app.data.service.IconPackManager? = null,
     onHomeCustomShortcutChanged: (String) -> Unit = {},
+    onHomeLayoutStyleChanged: (com.freelauncher.app.data.models.HomeLayoutStyle) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -674,6 +676,60 @@ fun SettingsSheet(
                 if (selectedCategory == "layout") {
                     item(key = "page_home_screen") {
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            MetroSectionHeader(title = "HOME SCREEN LAYOUT & STYLE")
+                            MaterialYouCard {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    com.freelauncher.app.data.models.HomeLayoutStyle.entries.forEach { layoutStyle ->
+                                        val isSelected = layoutStyle == homeLayoutStyle
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    LauncherHaptics.playClick(context)
+                                                    onHomeLayoutStyleChanged(layoutStyle)
+                                                },
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = layoutStyle.displayName,
+                                                        style = MaterialTheme.typography.titleMedium.copy(
+                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
+                                                        ),
+                                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Text(
+                                                        text = layoutStyle.subtitle,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.secondary
+                                                    )
+                                                }
+                                                if (isSelected) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Check,
+                                                        contentDescription = "Selected",
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             MetroSectionHeader(title = "HOME CLOCK STYLE")
                             MaterialYouCard {
                                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

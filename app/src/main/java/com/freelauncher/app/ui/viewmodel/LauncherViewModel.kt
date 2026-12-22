@@ -126,6 +126,7 @@ data class LauncherUiState(
     val installedIconPacks: List<IconPackInfo> = emptyList(),
     val showMinimalIconPackCreator: Boolean = false,
     val appDrawerStyle: AppDrawerStyle = AppDrawerStyle.NEO_MINIMAL,
+    val homeLayoutStyle: HomeLayoutStyle = HomeLayoutStyle.CLASSIC,
     val sixAppsAlignment: SixAppsAlignment = SixAppsAlignment.LEFT,
     val allAppsAlignment: AllAppsAlignment = AllAppsAlignment.LEFT,
     val hideEverythingOnHome: Boolean = false,
@@ -244,6 +245,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val minimalIconPackConfig = repository.getMinimalIconPackConfig()
                 val installedIconPacks = withContext(Dispatchers.IO) { iconPackManager.getInstalledIconPacks() }
                 val appDrawerStyle = repository.getAppDrawerStyle()
+                val homeLayoutStyle = repository.getHomeLayoutStyle()
                 val sixAppsAlignment = repository.getSixAppsAlignment()
                 val allAppsAlignment = repository.getAllAppsAlignment()
                 val hideEverythingOnHome = repository.getHideEverythingOnHome()
@@ -290,6 +292,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         minimalIconPackConfig = minimalIconPackConfig,
                         installedIconPacks = installedIconPacks,
                         appDrawerStyle = appDrawerStyle,
+                        homeLayoutStyle = homeLayoutStyle,
                         sixAppsAlignment = sixAppsAlignment,
                         allAppsAlignment = allAppsAlignment,
                         disableSixAppsView = disableSixAppsView,
@@ -1688,6 +1691,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { it.copy(appDrawerStyle = style) }
         viewModelScope.launch {
             repository.saveAppDrawerStyle(style)
+        }
+    }
+
+    fun setHomeLayoutStyle(style: HomeLayoutStyle) {
+        _uiState.update { it.copy(homeLayoutStyle = style) }
+        viewModelScope.launch {
+            repository.saveHomeLayoutStyle(style)
         }
     }
 
