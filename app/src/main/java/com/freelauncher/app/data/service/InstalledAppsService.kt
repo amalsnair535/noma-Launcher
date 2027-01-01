@@ -80,7 +80,22 @@ class InstalledAppsService(private val context: Context) {
 
                             val activityName = activityInfo.name ?: ""
                             val rawLabel = try {
-                                activityInfo.label.toString().trim()
+                                val l = activityInfo.label?.toString()?.trim()
+                                if (!l.isNullOrBlank()) {
+                                    l
+                                } else {
+                                    val appLabel = activityInfo.applicationInfo?.loadLabel(packageManager)?.toString()?.trim()
+                                    if (!appLabel.isNullOrBlank()) {
+                                        appLabel
+                                    } else {
+                                        val pmLabel = try {
+                                            packageManager.getApplicationLabel(activityInfo.applicationInfo).toString().trim()
+                                        } catch (_: Exception) {
+                                            null
+                                        }
+                                        if (!pmLabel.isNullOrBlank()) pmLabel else pkgName
+                                    }
+                                }
                             } catch (e: Exception) {
                                 pkgName
                             }
@@ -157,7 +172,13 @@ class InstalledAppsService(private val context: Context) {
 
                         val activityName = activityInfo.name ?: ""
                         val label = try {
-                            resolveInfo.loadLabel(packageManager).toString().trim()
+                            val l = resolveInfo.loadLabel(packageManager).toString().trim()
+                            if (l.isNotBlank()) {
+                                l
+                            } else {
+                                val appLabel = activityInfo.applicationInfo?.loadLabel(packageManager)?.toString()?.trim()
+                                if (!appLabel.isNullOrBlank()) appLabel else pkgName
+                            }
                         } catch (e: Exception) {
                             pkgName
                         }

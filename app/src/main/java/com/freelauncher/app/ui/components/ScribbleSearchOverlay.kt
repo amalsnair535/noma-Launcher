@@ -210,17 +210,38 @@ fun ScribbleSearchOverlay(
                                         .padding(vertical = 4.dp),
                                     contentAlignment = boxContentAlignment
                                 ) {
-                                    Text(
-                                        text = highlightedText,
-                                        style = MaterialTheme.typography.headlineMedium.copy(
-                                            fontSize = 22.sp * sixAppsScale,
-                                            fontWeight = FontWeight.Normal,
-                                            letterSpacing = 0.3.sp,
-                                            textAlign = appTextAlignment
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = when (allAppsAlignment) {
+                                            AllAppsAlignment.LEFT -> Arrangement.Start
+                                            AllAppsAlignment.CENTER -> Arrangement.Center
+                                            AllAppsAlignment.RIGHT -> Arrangement.End
+                                        }
+                                    ) {
+                                        if (iconDisplayMode != IconDisplayMode.TEXT_ONLY) {
+                                            AppIcon(
+                                                app = app,
+                                                mode = iconDisplayMode,
+                                                iconPackPackage = selectedIconPackPackage,
+                                                iconPackManager = iconPackManager ?: IconPackManager(context),
+                                                minimalConfig = minimalConfig,
+                                                size = (22.sp.value * sixAppsScale).dp
+                                            )
+                                            Spacer(modifier = Modifier.width(12.dp))
+                                        }
+
+                                        Text(
+                                            text = highlightedText,
+                                            style = MaterialTheme.typography.headlineMedium.copy(
+                                                fontSize = 22.sp * sixAppsScale,
+                                                fontWeight = FontWeight.Normal,
+                                                letterSpacing = 0.3.sp,
+                                                textAlign = appTextAlignment
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         } else {

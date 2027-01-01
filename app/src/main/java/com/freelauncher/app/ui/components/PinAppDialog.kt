@@ -9,9 +9,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.BookmarkRemove
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -36,6 +40,10 @@ fun PinAppDialog(
     pinnedCount: Int = 0,
     maxSlots: Int = 6,
     categories: List<AppCategoryInfo> = emptyList(),
+    appScale: Float = 0.9f,
+    onAppScaleChanged: (Float) -> Unit = {},
+    onUninstallApp: (AppItem) -> Unit = {},
+    onAddCategory: (String) -> Unit = {},
     onDismiss: () -> Unit,
     onConfirmPin: (AppItem) -> Unit,
     onConfirmUnpin: (AppItem) -> Unit,
@@ -45,6 +53,8 @@ fun PinAppDialog(
 ) {
     val context = LocalContext.current
     var selectedCategoryId by remember(app) { mutableStateOf(app.categoryId.ifBlank { app.category.name }) }
+    var showNewCategoryInput by remember { mutableStateOf(false) }
+    var newCategoryTitle by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -234,8 +244,146 @@ fun PinAppDialog(
                                     }
                                 }
                             }
+
+                            // "+ New Category" Chip Button
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (showNewCategoryInput) MaterialTheme.colorScheme.primaryContainer
+                                       else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .border(
+                                        0.75.dp,
+                                        if (showNewCategoryInput) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                                        RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable {
+                                        LauncherHaptics.playClick(context)
+                                        showNewCategoryInput = !showNewCategoryInput
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "New Category",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+
+                        // Inline New Category Input Box
+                        if (showNewCategoryInput) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = newCategoryTitle,
+                                    onValueChange = { newCategoryTitle = it },
+                                    placeholder = { Text("Category Title...", fontSize = 12.sp) },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f),
+                                    textStyle = LocalTextStyle.current.copy(fontSize = 12.sp),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                Button(
+                                    onClick = {
+                                        val trimmed = newCategoryTitle.trim()
+                                        if (trimmed.isNotBlank()) {
+                                            LauncherHaptics.playClick(context)
+                                            onAddCategory(trimmed)
+                                            newCategoryTitle = ""
+                                            showNewCategoryInput = false
+                                        }
+                                    },
+                                    enabled = newCategoryTitle.isNotBlank(),
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                                ) {
+                                    Text("Add", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
+                }
+
+                // App Size Resize Slider Section
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(0.9f),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FormatSize,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "APP SIZE",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp
+                                ),
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+
+                        Text(
+                            text = "${(appScale * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            ),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    Slider(
+                        value = appScale,
+                        onValueChange = { onAppScaleChanged(it) },
+                        valueRange = 0.6f..1.8f,
+                        steps = 11,
+                        colors = SliderDefaults.colors(
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 // All Apps Drawer Alignment Section
@@ -305,12 +453,39 @@ fun PinAppDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Action Buttons
+                // Action Buttons Row (Uninstall Trash Icon, Done, Pin/Unpin)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Uninstall Trash Icon Button
+                    IconButton(
+                        onClick = {
+                            LauncherHaptics.playClick(context)
+                            onUninstallApp(app)
+                            onDismiss()
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.4f),
+                                RoundedCornerShape(14.dp)
+                            )
+                            .testTag("uninstall_app_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = "Uninstall App",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier
@@ -370,7 +545,7 @@ fun PinAppDialog(
                                 fontSize = 13.sp
                             ),
                             maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -378,4 +553,3 @@ fun PinAppDialog(
         }
     }
 }
-

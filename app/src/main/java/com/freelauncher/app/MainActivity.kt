@@ -358,6 +358,10 @@ class MainActivity : FragmentActivity() {
                                     onSkipPrevious = { viewModel.skipMediaPrevious() },
                                     onDismissMusicPlayer = { viewModel.setShowMusicPlayerOverlay(false) },
                                     onDoubleTapLock = { viewModel.triggerDoubleTapLock(context) },
+                                    onToggleDayHourMinuteStyle = { viewModel.cycleDayHourMinuteStyle() },
+                                    onShortcut1OffsetChanged = { x, y -> viewModel.setShortcut1Offset(x, y) },
+                                    onShortcut2OffsetChanged = { x, y -> viewModel.setShortcut2Offset(x, y) },
+                                    onResetShortcutOffsets = { viewModel.resetShortcutOffsets() },
                                     iconPackManager = viewModel.iconPackManager
                                 )
                             }
@@ -441,6 +445,10 @@ class MainActivity : FragmentActivity() {
                             pinnedCount = state.pinnedApps.size,
                             maxSlots = 6,
                             categories = state.categories,
+                            appScale = state.allAppsScale,
+                            onAppScaleChanged = { viewModel.setAllAppsScale(it) },
+                            onUninstallApp = { app -> viewModel.uninstallApp(context, app) },
+                            onAddCategory = { title -> viewModel.addCategory(title, selectedApp.packageName) },
                             allAppsAlignment = state.allAppsAlignment,
                             onAllAppsAlignmentChanged = { viewModel.setAllAppsAlignment(it) },
                             onDismiss = { viewModel.closePinDialog() },
@@ -485,6 +493,8 @@ class MainActivity : FragmentActivity() {
                             showNewsFeed = state.showNewsFeed,
                             showTimeAway = state.showTimeAway,
                             showWeatherBatteryGlance = state.showWeatherBatteryGlance,
+                            showDayHourMinuteWidget = state.showDayHourMinuteWidget,
+                            dayHourMinuteStyle = state.dayHourMinuteStyle,
                             enableSwipeDownSearch = state.enableSwipeDownSearch,
                             enableScribbleSearch = state.enableScribbleSearch,
                             scribbleSpeedMs = state.scribbleSpeedMs,
@@ -509,6 +519,8 @@ class MainActivity : FragmentActivity() {
                             onNewsFeedToggled = { viewModel.setShowNewsFeed(it) },
                             onTimeAwayToggled = { viewModel.setShowTimeAway(it) },
                             onWeatherBatteryGlanceToggled = { viewModel.toggleWeatherBatteryGlance(it) },
+                            onDayHourMinuteWidgetToggled = { viewModel.toggleDayHourMinuteWidget(it) },
+                            onDayHourMinuteStyleChanged = { viewModel.setDayHourMinuteStyle(it) },
                             onTemperatureUnitChanged = { viewModel.setTemperatureUnit(it) },
                             onGreetingChanged = { viewModel.setCustomGreeting(it) },
                             onBiometricLockToggled = { viewModel.setBiometricLockEnabled(it) },
@@ -710,7 +722,7 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.hide(WindowInsetsCompat.Type.statusBars())
-        viewModel.refreshApps(forceRefresh = false)
+        viewModel.refreshApps(forceRefresh = true)
         viewModel.refreshDigitalWellbeingStats()
         viewModel.refreshAccessibilityState(this)
         viewModel.refreshDefaultLauncherStatus(this)

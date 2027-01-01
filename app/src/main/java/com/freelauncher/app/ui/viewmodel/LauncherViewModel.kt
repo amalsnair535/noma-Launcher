@@ -16,6 +16,7 @@ import com.freelauncher.app.data.models.*
 import com.freelauncher.app.data.repository.LauncherRepository
 import com.freelauncher.app.data.service.*
 import com.freelauncher.app.ui.components.ClockStyle
+import com.freelauncher.app.ui.components.DayHourMinuteStyle
 import com.freelauncher.app.ui.components.TimeCardHorizontalAlign
 import com.freelauncher.app.ui.components.TimeCardVerticalAlign
 import com.freelauncher.app.ui.theme.LauncherFont
@@ -116,6 +117,7 @@ data class LauncherUiState(
     val enableMindfulPause: Boolean = false,
     val appPendingMindfulPause: AppItem? = null,
     val sixAppsScale: Float = 0.9f,
+    val allAppsScale: Float = 0.9f,
     val batteryLevel: Int = 100,
     val isBatteryCharging: Boolean = false,
     val weatherText: String? = null,
@@ -132,6 +134,12 @@ data class LauncherUiState(
     val isScribbleSearchMode: Boolean = false,
     val disableSixAppsView: Boolean = false,
     val homeCustomShortcut: String = "music",
+    val shortcut1OffsetX: Float = 0f,
+    val shortcut1OffsetY: Float = 0f,
+    val shortcut2OffsetX: Float = 0f,
+    val shortcut2OffsetY: Float = 0f,
+    val showDayHourMinuteWidget: Boolean = false,
+    val dayHourMinuteStyle: DayHourMinuteStyle = DayHourMinuteStyle.PILL_PROGRESS,
     val showMusicPlayerOverlay: Boolean = false,
     val mediaPlaybackInfo: MediaPlaybackInfo = MediaPlaybackInfo()
 ) {
@@ -165,10 +173,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         observeMediaSession()
         loadSettings()
         observeDatabase()
-        refreshApps()
+        refreshApps(forceRefresh = true)
         syncFeeds()
         refreshDigitalWellbeingStats()
         startBatteryAndWeatherMonitoring()
+        startPackageMonitoring()
     }
 
     private fun observeMediaSession() {
@@ -219,6 +228,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val scribbleSpeedMs = settingsMap["scribble_speed_ms"]?.toIntOrNull()?.coerceIn(180, 550) ?: 300
                 val enableMindfulPause = settingsMap["enable_mindful_pause"] == "true"
                 val sixAppsScale = settingsMap["six_apps_scale"]?.toFloatOrNull() ?: 0.9f
+                val allAppsScale = settingsMap["all_apps_scale"]?.toFloatOrNull() ?: 0.9f
                 val lockMethod = settingsMap["lock_method"] ?: "pin"
                 
                 var pinSalt = settingsMap["pin_salt"] ?: ""
@@ -249,6 +259,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
                 val disableSixAppsView = repository.getDisableSixAppsView() || (settingsMap["disable_six_apps_view"] == "true")
                 val homeCustomShortcut = repository.getHomeCustomShortcut()
+                val showDayHourMinuteWidget = settingsMap["show_day_hour_minute_widget"] == "true"
+                val styleId = settingsMap["day_hour_minute_style"] ?: "pill_progress"
+                val dayHourMinuteStyle = DayHourMinuteStyle.fromId(styleId)
+
+                val sc1X = settingsMap["shortcut1_offset_x"]?.toFloatOrNull() ?: 0f
+                val sc1Y = settingsMap["shortcut1_offset_y"]?.toFloatOrNull() ?: 0f
+                val sc2X = settingsMap["shortcut2_offset_x"]?.toFloatOrNull() ?: 0f
+                val sc2Y = settingsMap["shortcut2_offset_y"]?.toFloatOrNull() ?: 0f
 
                 _uiState.update { state ->
                     state.copy(
@@ -283,6 +301,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         scribbleSpeedMs = scribbleSpeedMs,
                         enableMindfulPause = enableMindfulPause,
                         sixAppsScale = sixAppsScale.coerceIn(0.6f, 1.8f),
+                        allAppsScale = allAppsScale.coerceIn(0.6f, 1.8f),
                         enableLandscapeMode = enableLandscapeMode,
                         iconDisplayMode = iconDisplayMode,
                         selectedIconPackPackage = selectedIconPackPackage,
@@ -294,6 +313,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         disableSixAppsView = disableSixAppsView,
                         hideEverythingOnHome = hideEverythingOnHome,
                         homeCustomShortcut = homeCustomShortcut,
+                        shortcut1OffsetX = sc1X,
+                        shortcut1OffsetY = sc1Y,
+                        shortcut2OffsetX = sc2X,
+                        shortcut2OffsetY = sc2Y,
+                        showDayHourMinuteWidget = showDayHourMinuteWidget,
+                        dayHourMinuteStyle = dayHourMinuteStyle
                     )
                 }
             }
@@ -305,6 +330,47 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             repository.updateSetting("enable_landscape_mode", enabled.toString())
         }
+    }
+
+    fun setShortcut1Offset(x: Float, y: Float) {
+        _uiState.update { it.copy(shortcut1OffsetX = x, shortcut1OffsetY = y) }
+        viewModelScope.launch {
+            repository.updateSetting("shortcut1_offset_x", x.toString())
+            repository.updateSetting("shortcut1_offset_y", y.toString())
+        }
+    }
+
+    fun setShortcut2Offset(x: Float, y: Float) {
+        _uiState.update { it.copy(shortcut2OffsetX = x, shortcut2OffsetY = y) }
+        viewModelScope.launch {
+            repository.updateSetting("shortcut2_offset_x", x.toString())
+            repository.updateSetting("shortcut2_offset_y", y.toString())
+        }
+    }
+
+    fun resetShortcutOffsets() {
+        setShortcut1Offset(0f, 0f)
+        setShortcut2Offset(0f, 0f)
+    }
+
+    fun toggleDayHourMinuteWidget(enabled: Boolean) {
+        _uiState.update { it.copy(showDayHourMinuteWidget = enabled) }
+        viewModelScope.launch {
+            repository.updateSetting("show_day_hour_minute_widget", enabled.toString())
+        }
+    }
+
+    fun setDayHourMinuteStyle(style: DayHourMinuteStyle) {
+        _uiState.update { it.copy(dayHourMinuteStyle = style) }
+        viewModelScope.launch {
+            repository.updateSetting("day_hour_minute_style", style.id)
+        }
+    }
+
+    fun cycleDayHourMinuteStyle() {
+        val styles = DayHourMinuteStyle.entries
+        val nextIdx = (styles.indexOf(_uiState.value.dayHourMinuteStyle) + 1) % styles.size
+        setDayHourMinuteStyle(styles[nextIdx])
     }
 
     fun setHomeCustomShortcut(shortcut: String) {
@@ -396,33 +462,66 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val apps = repository.getInstalledApps(forceRefresh)
             val pinnedIds = repository.getPinnedIds()
+            val unopenedNewPkgs = repository.getUnopenedNewAppPackages()
 
             val processed = withContext(Dispatchers.Default) {
-                val installedIds = apps.asSequence().map { it.id }.toSet()
-
                 val pinnedList = mutableListOf<AppItem>()
-                val validPinnedIds = mutableListOf<String>()
+                val resolvedPinnedIds = mutableListOf<String>()
+                var updatedPinnedIdsInDb = false
 
                 for (id in pinnedIds) {
                     if (pinnedList.size >= 6) break
-                    val found = apps.find { it.id == id }
-                    if ((found != null) && (!pinnedList.any { it.id == id })) {
+                    val found = InstalledAppMatcher.findAppForPinnedId(id, apps)
+                    if (found != null && !pinnedList.any { it.id == found.id }) {
                         pinnedList.add(found.copy(isPinned = true, pinIndex = pinnedList.size))
-                        validPinnedIds.add(id)
+                        resolvedPinnedIds.add(found.id)
+                        if (found.id != id) {
+                            // Activity name updated or format auto-healed!
+                            updatedPinnedIdsInDb = true
+                        }
+                    } else {
+                        // App is temporarily missing/uninstalled/updating.
+                        // Preserve original id so it isn't wiped out from DB settings!
+                        resolvedPinnedIds.add(id)
                     }
                 }
 
-                if (pinnedIds.isNotEmpty() && (pinnedIds.size != validPinnedIds.size) && installedIds.isNotEmpty()) {
-                    repository.setPinnedIds(validPinnedIds)
+                if (updatedPinnedIdsInDb) {
+                    val healedList = resolvedPinnedIds.take(6)
+                    repository.setPinnedIds(healedList)
                 }
 
                 val updatedApps = apps.map { app ->
-                    val pinIdx = validPinnedIds.indexOf(app.id)
-                    if (pinIdx != -1) app.copy(isPinned = true, pinIndex = pinIdx)
-                    else app.copy(isPinned = false, pinIndex = -1)
+                    val pinIdx = pinnedList.indexOfFirst { it.id == app.id }
+                    val isPinned = pinIdx != -1
+                    if (unopenedNewPkgs.contains(app.packageName)) {
+                        app.copy(
+                            categoryId = "NEWLY_INSTALLED",
+                            categoryTitle = "NEWLY INSTALLED",
+                            isPinned = isPinned,
+                            pinIndex = if (isPinned) pinIdx else -1
+                        )
+                    } else {
+                        if (pinIdx != -1) app.copy(isPinned = true, pinIndex = pinIdx)
+                        else app.copy(isPinned = false, pinIndex = -1)
+                    }
                 }
 
-                val userCategories = repository.getUserCategories()
+                val baseUserCategories = repository.getUserCategories()
+                val userCategories = baseUserCategories.toMutableList()
+                val newlyInstalledApps = updatedApps.filter { it.categoryId == "NEWLY_INSTALLED" }
+
+                if (newlyInstalledApps.isNotEmpty()) {
+                    val newlyInstalledCatInfo = AppCategoryInfo(
+                        id = "NEWLY_INSTALLED",
+                        title = "NEWLY INSTALLED",
+                        isCustom = false,
+                        isHidden = false,
+                        order = -1
+                    )
+                    userCategories.add(0, newlyInstalledCatInfo)
+                }
+
                 val categorized = updatedApps.groupBy { it.category }
 
                 ProcessedAppsData(updatedApps, pinnedList, userCategories, categorized)
@@ -447,12 +546,53 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { it.copy(showAddCategoryDialog = visible) }
     }
 
-    fun addCategory(title: String) {
+    fun addCategory(title: String, assignToPackage: String? = null) {
         viewModelScope.launch {
             if (title.isNotBlank()) {
-                repository.addCustomCategory(title)
+                val newCat = repository.addCustomCategory(title)
+                if (assignToPackage != null) {
+                    repository.setAppCategory(assignToPackage, newCat.id)
+                }
                 refreshApps()
             }
+        }
+    }
+
+    fun uninstallApp(context: Context, app: AppItem) {
+        val packageUri = Uri.fromParts("package", app.packageName, null)
+        var launched = false
+
+        try {
+            val intent = Intent(Intent.ACTION_DELETE, packageUri).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            context.startActivity(intent)
+            launched = true
+        } catch (_: Exception) {}
+
+        if (!launched) {
+            try {
+                @Suppress("DEPRECATION")
+                val intent = Intent(Intent.ACTION_UNINSTALL_PACKAGE, packageUri).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                context.startActivity(intent)
+                launched = true
+            } catch (_: Exception) {}
+        }
+
+        if (!launched) {
+            try {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                context.startActivity(intent)
+                launched = true
+            } catch (_: Exception) {}
+        }
+
+        if (!launched) {
+            android.widget.Toast.makeText(context, "Could not open uninstaller for ${app.label}", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -724,6 +864,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun executeAppLaunch(context: Context, app: AppItem) {
+        viewModelScope.launch {
+            repository.markPackageAsOpened(app.packageName)
+            refreshApps()
+        }
         try {
             val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? android.content.pm.LauncherApps
             val userManager = context.getSystemService(Context.USER_SERVICE) as? android.os.UserManager
@@ -788,6 +932,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             put("clock_style", state.clockStyle.name)
             put("show_monograms", state.showMonograms)
             put("six_apps_scale", state.sixAppsScale)
+            put("all_apps_scale", state.allAppsScale)
             put("pinned_app_ids", org.json.JSONArray(state.pinnedApps.map { it.id }))
         }
         return json.toString(2)
@@ -801,6 +946,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (json.has("clock_style")) setClockStyle(ClockStyle.valueOf(json.getString("clock_style")))
             if (json.has("show_monograms")) setShowMonograms(json.getBoolean("show_monograms"))
             if (json.has("six_apps_scale")) setSixAppsScale(json.getDouble("six_apps_scale").toFloat())
+            if (json.has("all_apps_scale")) setAllAppsScale(json.getDouble("all_apps_scale").toFloat())
             if (json.has("pinned_app_ids")) {
                 val arr = json.getJSONArray("pinned_app_ids")
                 val ids = (0 until arr.length()).map { arr.getString(it) }
@@ -1672,6 +1818,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setAllAppsScale(scale: Float) {
+        val clampedScale = scale.coerceIn(0.6f, 1.8f)
+        _uiState.update { it.copy(allAppsScale = clampedScale) }
+        viewModelScope.launch {
+            repository.updateSetting("all_apps_scale", clampedScale.toString())
+        }
+    }
+
     fun setAboutSheetVisible(visible: Boolean) {
         _uiState.update { it.copy(showAboutSheet = visible) }
     }
@@ -1743,6 +1897,70 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
 
         updateWeatherMonitoringState()
+    }
+
+    private fun startPackageMonitoring() {
+        try {
+            val app = getApplication<Application>()
+            val launcherApps = app.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? android.content.pm.LauncherApps
+            if (launcherApps != null) {
+                val callback = object : android.content.pm.LauncherApps.Callback() {
+                    override fun onPackageAdded(packageName: String, user: android.os.UserHandle) {
+                        viewModelScope.launch {
+                            repository.markPackageAsNewlyInstalled(packageName)
+                            repository.invalidateAppCache()
+                            refreshApps(forceRefresh = true)
+                        }
+                    }
+                    override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) {
+                        repository.invalidateAppCache()
+                        refreshApps(forceRefresh = true)
+                    }
+                    override fun onPackageChanged(packageName: String, user: android.os.UserHandle) {
+                        repository.invalidateAppCache()
+                        refreshApps(forceRefresh = true)
+                    }
+                    override fun onPackagesAvailable(packageNames: Array<out String>, user: android.os.UserHandle, replacing: Boolean) {
+                        repository.invalidateAppCache()
+                        refreshApps(forceRefresh = true)
+                    }
+                    override fun onPackagesUnavailable(packageNames: Array<out String>, user: android.os.UserHandle, replacing: Boolean) {
+                        repository.invalidateAppCache()
+                        refreshApps(forceRefresh = true)
+                    }
+                }
+                launcherApps.registerCallback(callback)
+            }
+
+            val filter = android.content.IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addDataScheme("package")
+            }
+            val receiver = object : android.content.BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    val action = intent?.action
+                    val pkgName = intent?.data?.schemeSpecificPart
+                    viewModelScope.launch {
+                        if (action == Intent.ACTION_PACKAGE_ADDED && !pkgName.isNullOrBlank()) {
+                            repository.markPackageAsNewlyInstalled(pkgName)
+                        }
+                        repository.invalidateAppCache()
+                        refreshApps(forceRefresh = true)
+                    }
+                }
+            }
+            androidx.core.content.ContextCompat.registerReceiver(
+                app,
+                receiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+            )
+        } catch (e: Exception) {
+            com.freelauncher.app.ui.util.SafeCrashlytics.logException(e)
+        }
     }
 
     private fun updateWeatherMonitoringState() {
