@@ -427,7 +427,7 @@ fun NeoMinimalAppDrawer(
                                                     iconPackPackage = state.selectedIconPackPackage,
                                                     iconPackManager = effectiveIconPackManager,
                                                     minimalConfig = state.minimalIconPackConfig,
-                                                    size = (22.sp.value * state.sixAppsScale).dp
+                                                    size = (22.sp.value * state.allAppsScale).dp
                                                 )
                                                 Spacer(modifier = Modifier.width(12.dp))
                                             }
@@ -435,7 +435,7 @@ fun NeoMinimalAppDrawer(
                                             Text(
                                                 text = app.label,
                                                 style = MaterialTheme.typography.headlineMedium.copy(
-                                                    fontSize = 22.sp * state.sixAppsScale,
+                                                    fontSize = 22.sp * state.allAppsScale,
                                                     fontWeight = FontWeight.Normal,
                                                     letterSpacing = 0.3.sp,
                                                     textAlign = appTextAlignment
@@ -575,7 +575,7 @@ fun NeoMinimalAppDrawer(
                                                 iconPackPackage = state.selectedIconPackPackage,
                                                 iconPackManager = effectiveIconPackManager,
                                                 minimalConfig = state.minimalIconPackConfig,
-                                                size = (22.sp.value * state.sixAppsScale).dp
+                                                size = (22.sp.value * state.allAppsScale).dp
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                         }
@@ -583,7 +583,7 @@ fun NeoMinimalAppDrawer(
                                         Text(
                                             text = app.label,
                                             style = MaterialTheme.typography.headlineMedium.copy(
-                                                fontSize = 22.sp * state.sixAppsScale,
+                                                fontSize = 22.sp * state.allAppsScale,
                                                 fontWeight = FontWeight.Normal,
                                                 letterSpacing = 0.3.sp,
                                                 textAlign = appTextAlignment

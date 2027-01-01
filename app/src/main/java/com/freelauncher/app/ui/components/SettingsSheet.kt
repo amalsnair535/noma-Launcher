@@ -73,6 +73,8 @@ fun SettingsSheet(
     showNewsFeed: Boolean = true,
     showTimeAway: Boolean = true,
     showWeatherBatteryGlance: Boolean = false,
+    showDayHourMinuteWidget: Boolean = true,
+    dayHourMinuteStyle: DayHourMinuteStyle = DayHourMinuteStyle.PILL_PROGRESS,
     sixAppsScale: Float = 0.9f,
     temperatureUnit: String = "F",
     currentGreeting: String,
@@ -97,6 +99,8 @@ fun SettingsSheet(
     enableMindfulPause: Boolean = false,
     onMindfulPauseToggled: (Boolean) -> Unit = {},
     onWeatherBatteryGlanceToggled: (Boolean) -> Unit = {},
+    onDayHourMinuteWidgetToggled: (Boolean) -> Unit = {},
+    onDayHourMinuteStyleChanged: (DayHourMinuteStyle) -> Unit = {},
     onTemperatureUnitChanged: (String) -> Unit = {},
     onGreetingChanged: (String) -> Unit,
     onBiometricLockToggled: (Boolean) -> Unit = {},
@@ -749,6 +753,58 @@ fun SettingsSheet(
                                                 onHideEverythingOnHomeToggled(it)
                                             }
                                         )
+                                    }
+
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), modifier = Modifier.padding(horizontal = 16.dp))
+
+                                    // Day / Hour / Minute Widget
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                LauncherHaptics.playClick(context)
+                                                onDayHourMinuteWidgetToggled(!showDayHourMinuteWidget)
+                                            }
+                                            .padding(16.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Day / Hour / Minute Widget", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium))
+                                            Text("Live day of year, hour & minute progress under clock", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                                        }
+                                        Switch(
+                                            checked = showDayHourMinuteWidget,
+                                            onCheckedChange = {
+                                                LauncherHaptics.playClick(context)
+                                                onDayHourMinuteWidgetToggled(it)
+                                            }
+                                        )
+                                    }
+
+                                    if (showDayHourMinuteWidget) {
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), modifier = Modifier.padding(horizontal = 16.dp))
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text("Widget Design", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium))
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                modifier = Modifier.horizontalScroll(rememberScrollState())
+                                            ) {
+                                                DayHourMinuteStyle.entries.forEach { st ->
+                                                    FilterChip(
+                                                        selected = dayHourMinuteStyle == st,
+                                                        onClick = {
+                                                            LauncherHaptics.playClick(context)
+                                                            onDayHourMinuteStyleChanged(st)
+                                                        },
+                                                        label = { Text(st.displayName, fontSize = 12.sp) }
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
 
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), modifier = Modifier.padding(horizontal = 16.dp))

@@ -212,6 +212,27 @@ class LauncherRepository(
         saveAppCategoryOverrides(current)
     }
 
+    suspend fun getUnopenedNewAppPackages(): Set<String> = withContext(Dispatchers.IO) {
+        val raw = settingDao.getSettingValue("unopened_new_app_packages")
+        if (raw.isNullOrBlank()) emptySet()
+        else raw.split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+    }
+
+    suspend fun markPackageAsNewlyInstalled(packageName: String) = withContext(Dispatchers.IO) {
+        if (packageName.isBlank() || packageName == context.packageName) return@withContext
+        val current = getUnopenedNewAppPackages().toMutableSet()
+        current.add(packageName)
+        settingDao.setSetting(LauncherSettingEntity("unopened_new_app_packages", current.joinToString(",")))
+    }
+
+    suspend fun markPackageAsOpened(packageName: String) = withContext(Dispatchers.IO) {
+        if (packageName.isBlank()) return@withContext
+        val current = getUnopenedNewAppPackages().toMutableSet()
+        if (current.remove(packageName)) {
+            settingDao.setSetting(LauncherSettingEntity("unopened_new_app_packages", current.joinToString(",")))
+        }
+    }
+
     fun invalidateAppCache() {
         appManager.invalidateCache()
     }
@@ -263,15 +284,15 @@ class LauncherRepository(
     }
 
     suspend fun pinApp(appId: String): Boolean = withContext(Dispatchers.IO) {
-        val installedApps = appManager.getInstalledApps(emptyList())
-        val installedIds = installedApps.map { it.id }.toSet()
+        val current = getPinnedIds().toMutableList()
+        val pkgName = appId.substringBefore('/').substringBefore('#')
 
-        // Filter out ghost or uninstalled IDs so they never lock out real slots
-        val current = getPinnedIds()
-            .filter { id -> installedIds.isEmpty() || installedIds.contains(id) }
-            .toMutableList()
+        // Check if already pinned by exact ID or package name
+        val alreadyPinnedIndex = current.indexOfFirst { id ->
+            id == appId || id.substringBefore('/').substringBefore('#').equals(pkgName, ignoreCase = true)
+        }
 
-        if (current.contains(appId)) return@withContext false
+        if (alreadyPinnedIndex != -1) return@withContext false
 
         if (current.size >= 6) {
             // Replace the 6th slot when all 6 slots are actively filled
@@ -388,8 +409,14 @@ class LauncherRepository(
 
     suspend fun unpinApp(appId: String): Boolean = withContext(Dispatchers.IO) {
         val current = getPinnedIds().toMutableList()
-        if (!current.contains(appId)) return@withContext false
-        current.remove(appId)
+        val pkgName = appId.substringBefore('/').substringBefore('#')
+
+        val removed = current.removeAll { id ->
+            id == appId || id.substringBefore('/').substringBefore('#').equals(pkgName, ignoreCase = true)
+        }
+
+        if (!removed) return@withContext false
+
         // Store the exact remaining pinned list without auto-filling or adding any other apps
         settingDao.setSetting(LauncherSettingEntity("pinned_apps", current.joinToString(",")))
         true

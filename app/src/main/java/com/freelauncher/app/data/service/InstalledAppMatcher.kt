@@ -130,6 +130,43 @@ object InstalledAppMatcher {
             .map { it.app }
     }
 
+    /**
+     * Resiliently finds an [AppItem] from [installedApps] matching a [pinnedId].
+     * Handles exact ID matches, dual-app profile serial number matches, and package-name fallback
+     * when launcher activities change during Play Store app updates.
+     */
+    fun findAppForPinnedId(pinnedId: String, installedApps: List<AppItem>): AppItem? {
+        val cleanId = pinnedId.trim()
+        if (cleanId.isBlank()) return null
+
+        // 1. Exact ID match (e.g. "com.whatsapp/com.whatsapp.Main")
+        val exactMatch = installedApps.find { it.id == cleanId }
+        if (exactMatch != null) return exactMatch
+
+        // 2. Dual-app user profile match if pinnedId contains "#user_"
+        if (cleanId.contains("#user_")) {
+            val userSerialStr = cleanId.substringAfter("#user_").substringBefore('/')
+            val userSerial = userSerialStr.toLongOrNull()
+            val pkgName = cleanId.substringBefore('/').substringBefore('#')
+            val profileMatch = installedApps.find { 
+                it.packageName.equals(pkgName, ignoreCase = true) && 
+                    (userSerial == null || it.userSerialNumber == userSerial)
+            }
+            if (profileMatch != null) return profileMatch
+        }
+
+        // 3. Package name fallback match (activity name change or package-only reference)
+        val pkgName = cleanId.substringBefore('/').substringBefore('#')
+        val nonDualMatch = installedApps.find { 
+            it.packageName.equals(pkgName, ignoreCase = true) && !it.isDualApp 
+        }
+        if (nonDualMatch != null) return nonDualMatch
+
+        return installedApps.find { 
+            it.packageName.equals(pkgName, ignoreCase = true) 
+        }
+    }
+
     private fun getInitials(label: String): String {
         val parts = label.split(" ", "-", "_").filter { it.isNotBlank() }
         if (parts.size <= 1) return ""
